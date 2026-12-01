@@ -4,17 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#174b4b">
-  <meta name="description" content="公益基金會 A 獎學金公告示範網站。查閱申請資訊、申請指南及文件下載。所有機構、人物、地址及獎學金資料皆為虛構。">
+  <meta name="description" content="公益基金會 A 獎學金資訊。依提供辦法整理六項獎學金的資格、金額、名額與申請文件，並提供匿名化 PDF 下載。當年度受理資訊待公告。">
   <title>獎學金公告｜公益基金會 A</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="scholarships.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">跳至主要內容</a>
-  <div class="demo-banner">示範網站<span aria-hidden="true"> · </span>機構、地址與獎學金資訊皆為虛構</div>
+  <div class="demo-banner">匿名展示版<span aria-hidden="true"> · </span>名稱與聯絡資訊已匿名化</div>
   <header class="site-header">
     <div class="container header-inner">
       <a href="#" class="brand" aria-label="公益基金會 A 首頁">
@@ -35,9 +36,9 @@
     <section class="hero">
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow"><span class="eyebrow-line"></span>115 學年度獎助學金</p>
+          <p class="eyebrow"><span class="eyebrow-line"></span>水利與海洋工程獎學金</p>
           <h1>讓努力的你，<br>安心<span class="title-accent">向學。</span></h1>
-          <p class="hero-description">每一段求學旅程，都值得被支持。<br>在這裡找到適合的獎助學金，<br class="mobile-break">為下一步做好準備。</p>
+          <p class="hero-description">支持指定合作大學水利與海洋相關系所學生。<br>查閱六項獎學金的資格、名額與申請文件，<br class="mobile-break">為下一步做好準備。</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#announcements">查看獎學金公告</a>
             <a class="text-link" href="#guide">了解申請流程</a>
@@ -52,31 +53,28 @@
 
     <section class="container featured-wrap" aria-label="重點公告">
       <div class="featured-notice">
-        <span class="featured-label">本期重點</span>
-        <div class="featured-title"><span id="featured-status" class="status-text">開放申請</span><h2>115 學年度向學獎學金</h2></div>
-        <p class="featured-deadline">申請截止 <time datetime="2026-12-20">2026.12.20</time></p>
-        <a class="featured-link" href="#notice/learning-115">閱讀完整公告</a>
+        <span class="featured-label">申請時程</span>
+        <div class="featured-title"><h2>當年度受理資訊待公告</h2><p>原附件載明 10/5 至 10/16 申請，適用學年度未註明。</p></div>
+        <a class="featured-link" href="#faq">了解申請須知</a>
       </div>
     </section>
 
     <section id="announcements" class="section announcements-section">
       <div class="container">
-        <div class="section-heading"><div><p class="eyebrow">申請資訊與最新消息</p><h2>獎學金公告</h2></div><p class="section-aside">留意每一個重要日期</p></div>
+        <div class="section-heading"><div><p class="eyebrow">六項獎學金辦法</p><h2>獎學金公告</h2></div><p class="section-aside">依就學階段查閱申請條件</p></div>
         <div class="notice-toolbar">
           <div class="filters" role="group" aria-label="公告分類">
-            <button type="button" class="filter active" data-filter="all" aria-pressed="true">全部公告</button>
-            <button type="button" class="filter" data-filter="open" aria-pressed="false">開放申請</button>
-            <button type="button" class="filter" data-filter="guide" aria-pressed="false">申請須知</button>
-            <button type="button" class="filter" data-filter="result" aria-pressed="false">結果公告</button>
-            <button type="button" class="filter" data-filter="archive" aria-pressed="false">歷年公告</button>
+            <button type="button" class="filter active" data-filter="all" aria-pressed="true">全部獎學金</button>
+            <button type="button" class="filter" data-filter="bachelor" aria-pressed="false">大學部</button>
+            <button type="button" class="filter" data-filter="master" aria-pressed="false">碩士班</button>
           </div>
           <div class="search-field"><span class="search-icon" aria-hidden="true"></span><label class="sr-only" for="notice-search">搜尋公告</label><input type="search" id="notice-search" placeholder="搜尋獎學金或關鍵字" autocomplete="off"></div>
         </div>
         <p class="results-count" id="results-count" aria-live="polite" aria-atomic="true"></p>
         <div id="notice-list" class="notice-list"></div>
         <div id="empty-state" class="empty-state" hidden><h3>找不到符合的公告</h3><p>試試其他關鍵字，或查看全部公告。</p><button class="button button-primary" id="reset-search" type="button">顯示全部公告</button></div>
-        <noscript><p>請啟用 JavaScript 以搜尋及查閱公告。您也可以直接下載下方的示範申請文件。</p></noscript>
-        <p class="notice-footnote">申請期限以各則公告為準，日期與時間皆採臺灣時間。</p>
+        <noscript><p>請啟用 JavaScript 以搜尋及查閱公告，或<a href="assets/scholarship-guide.html">閱讀獎學金重點整理</a>。</p></noscript>
+        <p class="notice-footnote">辦法版本為文件所載制定或修正日期。當年度資格、受理期間及名額請以正式公告為準。</p>
       </div>
     </section>
 
@@ -85,20 +83,21 @@
         <div class="section-heading"><div><p class="eyebrow">申請前，從這裡開始</p><h2>四個步驟，準備更從容</h2></div><a href="#faq" class="text-link">查看常見問題</a></div>
         <div class="steps">
           <article class="step"><span class="step-icon" aria-hidden="true">◎</span><h3>確認申請資格</h3><p>詳閱公告中的就學階段、申請條件與補助項目。</p><a href="#announcements">查閱獎學金公告</a></article>
-          <article class="step"><span class="step-icon document-icon" aria-hidden="true">▤</span><h3>備妥申請文件</h3><p>下載申請表，依簡章備齊在學證明及相關文件。</p><a href="#downloads">取得申請文件</a></article>
-          <article class="step"><span class="step-icon" aria-hidden="true">▱</span><h3>依公告方式送件</h3><p>確認收件方式與截止時間，送出前逐項核對資料。</p><a href="#notice/documents-115">閱讀送件須知</a></article>
-          <article class="step"><span class="step-icon" aria-hidden="true">✓</span><h3>留意審查結果</h3><p>依公告時程查看結果，並依通知完成後續確認。</p><button type="button" class="step-link" id="view-results">查看結果公告</button></article>
+          <article class="step"><span class="step-icon document-icon" aria-hidden="true">▤</span><h3>備妥申請文件</h3><p>準備成績單正本，依獎學金項目檢附自傳及其他資料。</p><a href="#downloads">取得辦法與清單</a></article>
+          <article class="step"><span class="step-icon" aria-hidden="true">▱</span><h3>至系所辦公室申請</h3><p>依當年度通知取得正式申請表，確認受理期間後送件。</p><a href="#faq">閱讀送件須知</a></article>
+          <article class="step"><span class="step-icon" aria-hidden="true">✓</span><h3>留意審查與頒獎</h3><p>申請截止後進行審查，頒獎原則於每年 11 月中旬辦理。</p><a href="#faq">了解後續時程</a></article>
         </div>
       </div>
     </section>
 
     <section id="downloads" class="downloads-section section">
       <div class="container downloads-grid">
-        <div class="download-intro"><p class="eyebrow">申請文件</p><h2>把需要的資料，<br>一次準備好。</h2><p>先閱讀簡章，再依清單備妥文件。<br>以下檔案皆為可下載的示範範本。</p></div>
+        <div class="download-intro"><p class="eyebrow">辦法與申請資料</p><h2>把需要的資料，<br>一次準備好。</h2><p>下載六項辦法、章程與申請清單。<br>PDF 為依原文件製作的匿名化閱讀版。</p><p class="form-note">正式申請表請依當年度通知至指定系所網站取得，下載連結待提供。</p></div>
         <div class="download-list">
-          <a class="download-item" href="assets/scholarship-guide.html" download><span class="file-icon" aria-hidden="true">文</span><span class="download-title">115 學年度獎助學金申請簡章<small>HTML · 可開啟及列印</small></span><span class="download-action">下載</span></a>
-          <a class="download-item" href="assets/application-template.txt" download><span class="file-icon" aria-hidden="true">表</span><span class="download-title">獎助學金申請表範本<small>TXT · 可編輯文字檔</small></span><span class="download-action">下載</span></a>
-          <a class="download-item" href="assets/document-checklist.txt" download><span class="file-icon" aria-hidden="true">單</span><span class="download-title">應備文件與送件檢查清單<small>TXT · 送件前逐項確認</small></span><span class="download-action">下載</span></a>
+          <div id="scholarship-downloads"></div>
+          <a class="download-item" href="assets/scholarship-guide.html" download><span class="file-icon" aria-hidden="true">文</span><span class="download-title">六項獎學金申請重點整理<small>HTML · 可開啟及列印</small></span><span class="download-action">下載</span></a>
+          <a class="download-item" href="assets/document-checklist.txt" download><span class="file-icon" aria-hidden="true">單</span><span class="download-title">應備文件檢查清單<small>TXT · 依各項辦法整理</small></span><span class="download-action">下載</span></a>
+          <a class="download-item" href="assets/pdf/foundation-charter.pdf" download><span class="file-icon" aria-hidden="true">章</span><span class="download-title">基金會捐助章程<small>民國 108 年修訂 · 匿名化 PDF</small></span><span class="download-action">下載</span></a>
         </div>
       </div>
     </section>
@@ -107,22 +106,24 @@
       <div class="container faq-grid">
         <div><p class="eyebrow">申請常見問題</p><h2>你可能想知道</h2><p class="faq-intro">申請前的疑問，<br>在這裡找到解答。</p></div>
         <div class="faq-list">
-          <details><summary>如何知道自己符合哪一項獎學金？<span aria-hidden="true">+</span></summary><p>從「開放申請」篩選公告，點開全文查看就學階段與資格條件。各項獎助學金的條件可能不同，請分別確認。本網站列示條件皆為示範。</p></details>
-          <details><summary>可以直接在網站上送出申請嗎？<span aria-hidden="true">+</span></summary><p>本網站提供公告查詢與文件下載。示範申請流程為下載文件後，依簡章說明備妥紙本送件。此展示網站無實際收件服務，請勿寄送個人資料至示範地址。</p></details>
-          <details><summary>申請文件缺漏時，可以補件嗎？<span aria-hidden="true">+</span></summary><p>請查看各項獎助學金公告的補件規定。示範規則為接獲通知後 7 日內補齊文件，實際使用時應由承辦單位確認適用期限。</p></details>
-          <details><summary>如何查詢審查結果？<span aria-hidden="true">+</span></summary><p>在獎學金公告區選擇「結果公告」，即可查閱審查進度及結果。示範公告採申請編號呈現，方便對照自己的申請資料。</p></details>
+          <details><summary>如何知道自己符合哪一項獎學金？<span aria-hidden="true">+</span></summary><p>選擇「大學部」或「碩士班」，再查看指定合作大學、系所、年級與成績條件。大學部各項均排除一年級，碩士班各項均限二年級。具體校名已匿名化，請依當年度正式公告確認。</p></details>
+          <details><summary>現在可以提出申請嗎？<span aria-hidden="true">+</span></summary><p>當年度受理資訊待公告。提供的附件載明 10 月 5 日至 10 月 16 日申請，但未標示適用學年度。請向承辦單位確認本年度公告與受理期間。</p></details>
+          <details><summary>正式申請表與送件方式在哪裡？<span aria-hidden="true">+</span></summary><p>原附件指引至系所網站「公告訊息／獎學金資訊／基金會獎學金／申請表格下載」取得表格，並到指定系所辦公室申請。本批資料未附正式申請表及完整下載網址，相關連結待提供。</p></details>
+          <details><summary>已領其他獎學金，還可以申請嗎？<span aria-hidden="true">+</span></summary><p>六項文件均載明「未領其他高於本獎學金金額之獎學金者」。同時申請或獎學金併領的其他細節，請向承辦單位確認。</p></details>
+          <details><summary>申請時需要哪些文件？<span aria-hidden="true">+</span></summary><p>六項均需成績單正本 1 份。獎學金 F 另需包含家庭境況概述的自傳，以及其他有利審查資料。請依當年度通知取得正式申請表。提供文件未載明補件期限，請依承辦通知辦理。</p></details>
+          <details><summary>審查結果與頒獎時間如何安排？<span aria-hidden="true">+</span></summary><p>文件載明於開學後兩個月內公告，申請截止後由受聘委員審查，頒獎訂於或原則於每年 11 月中旬辦理。當年度得獎名單、結果日期與實際頒獎日期待公告。</p></details>
         </div>
       </div>
     </section>
 
     <section id="about" class="about-section">
-      <div class="container about-inner"><div><p class="eyebrow">關於公益基金會 A</p><h2>讓學習路上，多一份支持。</h2></div><p>我們以獎助學金陪伴學生持續學習，<br>讓每一份努力，有機會走向更寬廣的未來。<br><span>此為虛構基金會的理念示範文案。</span></p></div>
+      <div class="container about-inner"><div><p class="eyebrow">關於公益基金會 A</p><h2>培育水利與海洋工程人才。</h2><a class="about-download" href="assets/pdf/foundation-charter.pdf" download>下載匿名化基金會章程</a></div><p>以人才培育、教學研究與學術交流為宗旨，<br>透過獎助學金、學生急難救濟、師生活動支持，<br>以及教學研究設備與相關公益教育事務，支持學習與發展。<br><span>內容依提供章程整理，機構及合作學校名稱使用代稱。</span></p></div>
     </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-main"><a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name">公益基金會 A<small>陪伴學習，支持成長</small></span></a><div class="footer-contact"><strong>獎學金諮詢（示範）</strong><p>承辦窗口 · 服務專員 A</p><p>contact@example.org</p><p>示範市示範區公益路 00 號（虛構）</p></div><div class="footer-nav"><a href="#announcements">獎學金公告</a><a href="#downloads">文件下載</a><a href="#faq">常見問題</a></div></div>
-    <div class="container footer-bottom"><span>© 2026 公益基金會 A</span><span>本網站為設計示範，機構、人物、地址、獎學金及圖片皆為示意。</span></div>
+    <div class="container footer-main"><a class="brand footer-brand" href="#"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span class="brand-name">公益基金會 A<small>陪伴學習，支持成長</small></span></a><div class="footer-contact"><strong>基金會基本資料（匿名化）</strong><p>董事長 · 董事長 A</p><p>聯絡人 · 承辦人 B</p><p>聯絡地址與立案地址 · 已匿名化</p><p>聯絡電話 · 已匿名化</p></div><div class="footer-nav"><a href="#announcements">獎學金公告</a><a href="#downloads">文件下載</a><a href="#faq">常見問題</a></div></div>
+    <div class="container footer-bottom"><span>© 2026 公益基金會 A</span><span>依提供文件整理，名稱與聯絡資訊已匿名化。當年度受理資訊待公告。</span></div>
   </footer>
 
   <dialog id="notice-dialog" aria-labelledby="dialog-title">
