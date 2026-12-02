@@ -128,6 +128,12 @@ details p { color: var(--muted); padding-bottom: 20px; }
 .people-table th:first-child { width: 36%; }
 .people-table tbody th { background: #f8f9fb; color: var(--navy); }
 .people-table td { font-weight: 500; }
+.group-subheading { margin: 16px 0 8px; color: var(--navy); font-size: 16px; }
+.personnel-list { margin: 0; }
+.personnel-list > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.personnel-list > div + div { margin-top: 6px; }
+.personnel-list dt { color: var(--muted); }
+.personnel-list dd { margin: 0; }
 .charter-content h3 { color: var(--navy); font-size: 20px; line-height: 1.7; }
 .document-date { color: var(--muted); font-size: 14px; margin-top: 8px; }
 .charter-summary, .contact-details { margin: 20px 0; }
