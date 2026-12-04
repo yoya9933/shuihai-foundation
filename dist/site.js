@@ -28,7 +28,7 @@ const legacySections = {
   '#faq': 'scholarships.html#faq',
   '#downloads': 'downloads.html',
   '#about': 'about.html',
-  '#organization': 'about.html#organization',
+  '#organization': 'organization.html',
   '#charter': 'about.html#charter',
   '#researchers': 'researchers.html',
   '#lecturers': 'lecturers.html',
@@ -36,6 +36,10 @@ const legacySections = {
 };
 
 function redirectLegacySection() {
+  if (document.body.dataset.page === 'about' && location.hash === '#organization') {
+    location.replace('organization.html');
+    return;
+  }
   if (document.body.dataset.page !== 'home') return;
   const destination = location.hash.startsWith('#notice/')
     ? `scholarships.html${location.hash}`
