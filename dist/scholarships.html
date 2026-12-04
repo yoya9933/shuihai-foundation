@@ -11,12 +11,12 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=fc74b7e0f73c">
+    <link rel="stylesheet" href="styles.css?v=1ecdd56ec0df">
     <script src="site.js?v=ac2f0e20d6d7" defer>
     </script>
     <script src="scholarships.js?v=78eb6a9e844d" defer>
     </script>
-    <script src="app.js?v=da1e5564fdc5" defer>
+    <script src="app.js?v=4bc5323539cf" defer>
     </script>
   </head>
   <body data-page="scholarships">
@@ -124,12 +124,12 @@
                   </span>
                 </div>
                 <div class="table-scroll" role="region" aria-label="獎學金項目一覽表" tabindex="0">
-                  <table class="scholarship-table">
+                  <table class="scholarship-table" role="table">
                     <caption class="sr-only">
                       獎學金名稱、申請對象、每年每人金額與名額
                     </caption>
-                    <thead>
-                      <tr>
+                    <thead role="rowgroup">
+                      <tr role="row">
                         <th scope="col">
                           獎學金項目
                         </th>
@@ -144,7 +144,7 @@
                         </th>
                       </tr>
                     </thead>
-                    <tbody id="notice-list">
+                    <tbody id="notice-list" role="rowgroup">
                     </tbody>
                   </table>
                 </div>

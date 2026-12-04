@@ -23,14 +23,14 @@ function renderScholarships() {
     const searchableText = [scholarship.title, scholarship.subtitle, scholarship.summary, ...scholarship.eligibility, ...scholarship.documents].join(' ').toLocaleLowerCase('zh-TW');
     return levelMatches && searchableText.includes(query);
   });
-  list.innerHTML = matches.map(scholarship => `<tr>
-    <th scope="row">
+  list.innerHTML = matches.map(scholarship => `<tr role="row">
+    <th scope="row" role="rowheader">
       <a class="scholarship-title" href="#notice/${scholarship.id}" aria-label="閱讀辦法，${scholarship.title}">${scholarship.title}</a>
       <span class="version">辦法版本 <time datetime="${scholarship.revision}">${scholarship.revision.replaceAll('-', '.')}</time></span>
     </th>
-    <td>${scholarship.awards.map(award => `<div class="award-line">${award.group}</div>`).join('')}<p class="program-subtitle">${scholarship.subtitle}</p></td>
-    <td class="award-cell">${scholarship.awards.map((award, index) => `<div class="award-line">${scholarship.awards.length > 1 ? `<small>${levelLabels[scholarship.levels[index]]}</small>` : ''}${award.amount.replace('每名每年 ', '')}</div>`).join('')}</td>
-    <td class="award-cell">${scholarship.awards.map((award, index) => `<div class="award-line">${scholarship.awards.length > 1 ? `<small>${levelLabels[scholarship.levels[index]]}</small>` : ''}${award.places}</div>`).join('')}</td>
+    <td role="cell"><span class="mobile-cell-label" aria-hidden="true">申請對象</span>${scholarship.awards.map(award => `<div class="award-line">${award.group}</div>`).join('')}<p class="program-subtitle">${scholarship.subtitle}</p></td>
+    <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">每人每年金額</span>${scholarship.awards.map((award, index) => `<div class="award-line">${scholarship.awards.length > 1 ? `<small>${levelLabels[scholarship.levels[index]]}</small>` : ''}${award.amount.replace('每名每年 ', '')}</div>`).join('')}</td>
+    <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">名額</span>${scholarship.awards.map((award, index) => `<div class="award-line">${scholarship.awards.length > 1 ? `<small>${levelLabels[scholarship.levels[index]]}</small>` : ''}${award.places}</div>`).join('')}</td>
   </tr>`).join('');
   document.querySelector('#results-count').textContent = `共 ${matches.length} 項獎學金`;
   document.querySelector('#empty-state').hidden = matches.length !== 0;
