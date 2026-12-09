@@ -30,11 +30,19 @@ await build({
 });
 await cp(join(root, '.openai/hosting.json'), join(output, '.openai/hosting.json'));
 await cp(join(root, 'drizzle'), join(output, '.openai/drizzle'), { recursive: true });
-await writeFile(join(output, 'server/wrangler.json'), JSON.stringify({
+const workerConfig = {
   name: 'shuihai-foundation',
   main: 'index.js',
   compatibility_date: '2026-12-01',
   assets: { directory: '../client', binding: 'ASSETS', run_worker_first: true },
   d1_databases: [{ binding: 'DB', database_name: 'shuihai-local', database_id: '00000000-0000-4000-8000-000000000000' }],
+};
+await writeFile(join(output, 'server/wrangler.json'), JSON.stringify(workerConfig, null, 2));
+// Keep preview-generated middleware outside the deployable build directory.
+await mkdir(join(root, '.sites-runtime'), { recursive: true });
+await writeFile(join(root, '.sites-runtime/wrangler.json'), JSON.stringify({
+  ...workerConfig,
+  main: '../dist/server/index.js',
+  assets: { ...workerConfig.assets, directory: '../dist/client' },
 }, null, 2));
 console.log('Built website, personnel administration and database migrations.');
