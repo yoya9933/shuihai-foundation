@@ -158,6 +158,13 @@ details p { color: var(--muted); padding-bottom: 20px; }
 .charter-summary dt, .contact-details dt { color: var(--navy); font-weight: 700; }
 .charter-summary dd, .contact-details dd { margin: 0; }
 .document-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.charter-preview { margin-bottom: 48px; }
+.charter-page { overflow-x: auto; }
+.charter-page img { display: block; width: 100%; min-width: 800px; height: auto; }
+.charter-preview-hint { display: none; }
+@media (max-width: 850px) {
+  .charter-preview-hint { display: block; padding: 14px 18px; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); }
+}
 .phone-extension { display: inline-block; margin-left: 12px; }
 address { font-style: normal; }
 .section-links { display: flex; flex-direction: column; }
