@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { validatePerson } from '../worker/personnel.js';
+
+test('personnel validation rejects invalid values', () => {
+  const valid = { name: '測試人員', department: 'research', role: '研究員', sort_order: 10, active: true };
+  assert.equal(validatePerson(valid).active, 1);
+  for (const change of [{ name: '' }, { department: '__proto__' }, { sort_order: -1 }, { sort_order: 0.5 }, { active: 'true' }]) {
+    assert.throws(() => validatePerson({ ...valid, ...change }));
+  }
+});
+
+test('administration and public pages use persisted, protected personnel records', async () => {
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true,
+    scriptPath: 'dist/server/index.js',
+    compatibilityDate: '2026-12-01',
+    d1Databases: ['DB'],
+    bindings: { ADMIN_SETUP_TOKEN: 'local-test-setup-code' },
+    assets: { directory: 'dist/client', binding: 'ASSETS', run_worker_first: true, routerConfig: { has_user_worker: true } },
+  }));
+  try {
+    const db = await mf.getD1Database('DB');
+    const migration = await readFile('drizzle/0000_personnel.sql', 'utf8');
+    for (const statement of migration.split('--> statement-breakpoint')) await db.prepare(statement.trim()).run();
+    const origin = 'https://foundation.test';
+    let cookie = '';
+    const request = (path, method = 'GET', body, options = {}) => mf.dispatchFetch(origin + path, {
+      method,
+      headers: {
+        Origin: origin, 'Content-Type': 'application/json', 'X-Requested-With': 'ShuihaiAdmin',
+        Cookie: cookie, 'CF-Connecting-IP': '127.0.0.1', ...options,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const loginBody = { username: 'siteadmin', password: 'local-test-password-2026' };
+    let response = await request('/api/admin/people');
+    assert.equal(response.status, 401, await response.clone().text());
+    response = await request('/api/auth/status');
+    assert.equal((await response.json()).setupRequired, true);
+    response = await request('/api/auth/setup', 'POST', { ...loginBody, setupCode: 'wrong' });
+    assert.equal(response.status, 403);
+    response = await request('/api/auth/setup', 'POST', { ...loginBody, setupCode: 'local-test-setup-code' });
+    assert.equal(response.status, 201, await response.clone().text());
+    const setCookie = response.headers.get('Set-Cookie');
+    assert.match(setCookie, /HttpOnly/);
+    assert.match(setCookie, /Secure/);
+    assert.match(setCookie, /SameSite=Strict/);
+    cookie = setCookie.split(';')[0];
+    assert.match(cookie, /^__Host-/);
+    response = await request('/api/auth/setup', 'POST', { ...loginBody, setupCode: 'local-test-setup-code' });
+    assert.equal(response.status, 409);
+    const initial = await (await request('/api/admin/people')).json();
+    assert.equal(initial.people.length, 18);
+    assert.equal(initial.people.filter(person => person.department === 'research').length, 9);
+
+    const body = { id: crypto.randomUUID(), name: '<script>測試人員</script>', department: 'research', role: '副研究員', sort_order: 5, active: true };
+    response = await request('/api/admin/people', 'POST', body, { Origin: 'https://attacker.test' });
+    assert.equal(response.status, 403);
+    response = await request('/api/admin/people', 'POST', body, { 'X-Requested-With': '' });
+    assert.equal(response.status, 403);
+    response = await request('/api/admin/people', 'POST', body);
+    assert.equal(response.status, 201);
+    response = await request('/api/admin/people', 'POST', body);
+    assert.equal(response.status, 201);
+    let data = await (await request('/api/admin/people')).json();
+    assert.equal(data.people.length, 19, 'retries must not duplicate people');
+    let person = data.people.find(item => item.id === body.id);
+    for (const path of ['/organization.html', '/researchers.html', '/researchers']) {
+      response = await request(path);
+      const html = await response.text();
+      assert.equal(response.status, 200);
+      assert.ok(html.includes('&lt;script&gt;測試人員&lt;/script&gt;'));
+      assert.ok(!html.includes('<script>測試人員</script>'));
+      assert.ok(!html.includes('<!-- /personnel -->'), 'rendering must not leave nested placeholders');
+      assert.equal(response.headers.get('Cache-Control'), 'no-store');
+    }
+    const update = { ...body, name: '調整後姓名', department: 'lecturers', role: '北區', version: person.version };
+    response = await request(`/api/admin/people/${person.id}`, 'PUT', update);
+    assert.equal(response.status, 200);
+    response = await request(`/api/admin/people/${person.id}`, 'PUT', update);
+    assert.equal(response.status, 409, 'stale updates must not overwrite changes');
+    assert.ok((await (await request('/lecturers.html')).text()).includes('調整後姓名'));
+    assert.ok(!(await (await request('/researchers.html')).text()).includes('調整後姓名'));
+    response = await request(`/api/admin/people/${person.id}`, 'PUT', { ...update, version: 2, active: false });
+    assert.equal(response.status, 200);
+    assert.ok(!(await (await request('/organization.html')).text()).includes('調整後姓名'));
+    assert.ok(!(await (await request('/api/personnel')).json()).people.some(item => item.id === person.id));
+    response = await request(`/api/admin/people/${person.id}`, 'PUT', { ...update, version: 3, active: true });
+    assert.equal(response.status, 200);
+    assert.ok((await (await request('/lecturers.html')).text()).includes('調整後姓名'));
+
+    response = await request('/api/admin/contact', 'PUT', { name: '新聯絡人', version: initial.contact.version });
+    assert.equal(response.status, 200);
+    for (const page of ['index', 'about', 'organization', 'researchers', 'lecturers', 'scholarships', 'downloads', 'contact', 'charter']) {
+      const html = await (await request(`/${page}.html`)).text();
+      assert.ok(html.includes('新聯絡人'), `${page} contact is synchronized`);
+      assert.ok(!html.includes('personnel:contact'));
+    }
+    const charter = await (await request('/charter.html')).text();
+    assert.ok(charter.includes('assets/charter/organization-charter.png'));
+    assert.ok(!charter.includes(' download'));
+    for (const path of ['/styles.css', '/admin.js', '/assets/charter/organization-charter.png', '/assets/documents/基金會章程.pdf']) {
+      response = await request(path);
+      assert.equal(response.status, 200, path);
+    }
+
+    response = await request('/api/auth/password', 'POST', { currentPassword: loginBody.password, newPassword: 'local-new-password-2026' });
+    assert.equal(response.status, 200);
+    response = await request('/api/admin/people');
+    assert.equal(response.status, 401, 'all prior sessions are revoked after changing password');
+    response = await request('/api/auth/login', 'POST', loginBody);
+    assert.equal(response.status, 401);
+    response = await request('/api/auth/login', 'POST', { ...loginBody, password: 'local-new-password-2026' });
+    assert.equal(response.status, 200);
+    cookie = response.headers.get('Set-Cookie').split(';')[0];
+    assert.equal((await request('/api/admin/people')).status, 200);
+    await request('/api/auth/logout', 'POST', {});
+    assert.equal((await request('/api/admin/people')).status, 401);
+    for (let i = 0; i < 11; i++) response = await request('/api/auth/login', 'POST', { username: 'wrong', password: 'wrong' });
+    assert.equal(response.status, 429, 'login attempts are limited');
+    const stored = await db.prepare('SELECT password_hash FROM admins').first();
+    assert.match(stored.password_hash, /^\$2[ab]\$12\$/);
+    assert.notEqual(stored.password_hash, 'local-new-password-2026');
+  } finally {
+    await mf.dispose();
+  }
+});

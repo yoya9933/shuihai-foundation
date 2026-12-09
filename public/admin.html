@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#13294b">
+  <title>網站管理｜水海基金會</title>
+  <link rel="stylesheet" href="styles.css?v=3053aed4300d">
+  <link rel="stylesheet" href="admin.css?v=1">
+  <script src="admin.js?v=1" defer></script>
+</head>
+<body class="admin-page">
+  <a class="skip-link" href="#main">跳至主要內容</a>
+  <header class="admin-header">
+    <a class="admin-brand" href="index.html"><small>財團法人</small>成大水利海洋研究發展文教基金會</a>
+    <div class="header-actions">
+      <a href="index.html" target="_blank" rel="noopener">查看官網</a>
+      <span id="account-name" hidden></span>
+      <button id="logout" class="button button-secondary" type="button" hidden>登出</button>
+    </div>
+  </header>
+  <main id="main">
+    <p id="initial-loading" class="initial-loading" role="status">正在載入管理後台…</p>
+    <section id="auth-panel" class="auth-panel" aria-labelledby="auth-title" hidden>
+      <div class="auth-heading"><span>水海基金會</span><h1 id="auth-title">管理者登入</h1><p id="auth-description">登入後即可管理官網人員名單。</p></div>
+      <form id="auth-form">
+        <div id="setup-fields" hidden>
+          <label for="setup-code">啟用碼</label>
+          <input id="setup-code" name="setupCode" type="password" autocomplete="off" spellcheck="false">
+          <p class="field-help">輸入提供給你的首次設定啟用碼。</p>
+        </div>
+        <label for="username">帳號</label>
+        <input id="username" name="username" required maxlength="64" autocomplete="username" autocapitalize="none" spellcheck="false">
+        <label for="password">密碼</label>
+        <input id="password" name="password" type="password" required maxlength="72" autocomplete="current-password">
+        <div id="setup-password-fields" hidden>
+          <p class="field-help">至少 12 個字元。建議使用一段容易記住的長密碼。</p>
+          <label for="password-confirm">再次輸入密碼</label>
+          <input id="password-confirm" type="password" maxlength="72" autocomplete="new-password">
+        </div>
+        <p id="auth-error" class="form-error" role="alert" hidden></p>
+        <button id="auth-submit" class="button button-primary auth-submit" type="submit">登入後台</button>
+      </form>
+    </section>
+
+    <div id="dashboard" class="admin-layout" hidden>
+      <aside class="admin-sidebar" aria-label="管理功能">
+        <h2>人員管理</h2>
+        <nav id="department-filters" aria-label="依單位篩選">
+          <button type="button" data-department="all" aria-pressed="true">全部人員 <span data-count="all">0</span></button>
+          <button type="button" data-department="leadership" aria-pressed="false">董事會與執行長 <span data-count="leadership">0</span></button>
+          <button type="button" data-department="promotion" aria-pressed="false">宣導組 <span data-count="promotion">0</span></button>
+          <button type="button" data-department="administration" aria-pressed="false">行政組 <span data-count="administration">0</span></button>
+          <button type="button" data-department="research" aria-pressed="false">研發組 <span data-count="research">0</span></button>
+          <button type="button" data-department="lecturers" aria-pressed="false">宣導講師 <span data-count="lecturers">0</span></button>
+        </nav>
+        <p>研究人員依職稱呈現。<br>宣導講師列於宣導組下。</p>
+      </aside>
+      <div class="admin-content">
+        <div class="admin-title-row">
+          <div><h1>人員名單</h1><p>儲存後同步更新官網相關頁面。</p></div>
+          <button id="add-person" class="button button-primary" type="button">新增人員</button>
+        </div>
+        <p id="page-message" class="page-message" role="status" hidden></p>
+        <section class="admin-card" aria-label="人員名單">
+          <div class="admin-toolbar">
+            <div class="search-control"><label for="person-search">搜尋人員</label><input id="person-search" type="search" placeholder="姓名、職稱或單位"></div>
+            <div><label for="status-filter">顯示狀態</label><select id="status-filter"><option value="all">全部狀態</option><option value="active">顯示中</option><option value="inactive">已停用</option></select></div>
+            <button id="refresh-list" class="button button-secondary" type="button">重新整理</button>
+          </div>
+          <div class="list-summary"><h2 id="list-title">全部人員</h2><p id="list-count" role="status"></p></div>
+          <div class="admin-table-scroll">
+            <table class="admin-table"><caption class="sr-only">可編輯的人員名單</caption>
+              <thead><tr><th scope="col">姓名</th><th scope="col">所屬單位</th><th scope="col">職稱／區域</th><th scope="col">順序</th><th scope="col">狀態</th><th scope="col">操作</th></tr></thead>
+              <tbody id="people-rows"></tbody>
+            </table>
+          </div>
+          <p id="empty-list" class="empty-list" hidden>沒有符合條件的人員。</p>
+        </section>
+        <div class="settings-grid">
+          <section class="admin-card settings-card" aria-labelledby="contact-heading">
+            <h2 id="contact-heading">官網聯絡人</h2>
+            <p>同步更新聯絡頁、頁尾及獎學金申請說明中的聯絡人姓名。</p>
+            <form id="contact-form">
+              <label for="contact-name">聯絡人姓名</label>
+              <input id="contact-name" required maxlength="80">
+              <p id="contact-message" class="form-message" role="status" hidden></p>
+              <button class="button button-primary" type="submit">儲存聯絡人</button>
+            </form>
+          </section>
+          <section class="admin-card settings-card" aria-labelledby="account-heading">
+            <h2 id="account-heading">帳號安全</h2>
+            <p>變更密碼後，請使用新密碼重新登入。</p>
+            <button id="open-password" class="button button-secondary" type="button">變更密碼</button>
+            <p class="field-help">登入有效時間為 8 小時。使用完畢請登出。</p>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="person-dialog" aria-labelledby="person-dialog-title">
+    <form id="person-form">
+      <div class="dialog-heading"><h2 id="person-dialog-title">新增人員</h2><button class="dialog-close" data-close="person-dialog" type="button" aria-label="關閉人員編輯">關閉</button></div>
+      <div class="form-grid">
+        <div><label for="person-name">姓名</label><input id="person-name" required maxlength="80" autocomplete="off"></div>
+        <div><label for="person-department">所屬單位</label><select id="person-department" required><option value="leadership">董事會與執行長</option><option value="promotion">宣導組</option><option value="administration">行政組</option><option value="research">研發組</option><option value="lecturers">宣導講師</option></select></div>
+        <div><label id="role-label" for="person-role">職稱</label><input id="person-role" list="role-suggestions" required maxlength="40" autocomplete="off"><datalist id="role-suggestions"></datalist></div>
+        <div><label for="person-order">顯示順序</label><input id="person-order" type="number" min="0" max="9999" step="1" required><p class="field-help">數字越小越前面，同職稱的人員會放在一起。</p></div>
+      </div>
+      <label class="checkbox-label"><input id="person-active" type="checkbox" checked>顯示於官網</label>
+      <p class="field-help">取消勾選即可停用，日後可再恢復顯示。</p>
+      <p id="person-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-secondary" data-close="person-dialog" type="button">取消</button><button class="button button-primary" type="submit">儲存並更新官網</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="password-dialog" aria-labelledby="password-dialog-title">
+    <form id="password-form">
+      <div class="dialog-heading"><h2 id="password-dialog-title">變更密碼</h2><button class="dialog-close" data-close="password-dialog" type="button" aria-label="關閉密碼設定">關閉</button></div>
+      <label for="current-password">目前密碼</label><input id="current-password" type="password" required maxlength="72" autocomplete="current-password">
+      <label for="new-password">新密碼</label><input id="new-password" type="password" required minlength="12" maxlength="72" autocomplete="new-password">
+      <p class="field-help">至少 12 個字元。</p>
+      <label for="new-password-confirm">再次輸入新密碼</label><input id="new-password-confirm" type="password" required minlength="12" maxlength="72" autocomplete="new-password">
+      <p id="password-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions"><button class="button button-secondary" data-close="password-dialog" type="button">取消</button><button class="button button-primary" type="submit">儲存新密碼</button></div>
+    </form>
+  </dialog>
+</body>
+</html>
