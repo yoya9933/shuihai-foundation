@@ -107,6 +107,28 @@ test('administration and public pages use persisted, protected personnel records
       assert.equal(response.status, 200, path);
     }
 
+    const beforeOrder = (await (await request('/api/admin/people')).json()).people.filter(item => item.department === 'research');
+    const reordered = [...beforeOrder];
+    [reordered[1], reordered[2]] = [reordered[2], reordered[1]];
+    const orderBody = { department: 'research', people: reordered.map(item => ({ id: item.id, version: item.version })) };
+    response = await request('/api/admin/people/order', 'POST', orderBody);
+    assert.equal(response.status, 200, await response.clone().text());
+    assert.ok((await (await request('/researchers.html')).text()).includes('李亮承、吳嘉文'));
+    assert.ok((await (await request('/organization.html')).text()).includes('李亮承、吳嘉文'));
+    response = await request('/api/admin/people/order', 'POST', orderBody);
+    assert.equal(response.status, 409, 'a stale ordering must not partially change the list');
+    const afterOrder = (await (await request('/api/admin/people')).json()).people.filter(item => item.department === 'research');
+    assert.deepEqual(afterOrder.map(item => item.id), reordered.map(item => item.id));
+    assert.ok(afterOrder.every(item => item.version === 2));
+    response = await request('/api/admin/people/order', 'POST', {
+      department: 'research', people: afterOrder.slice(1).map(item => ({ id: item.id, version: item.version })),
+    });
+    assert.equal(response.status, 409, 'ordering must include all members of the department');
+    response = await request('/api/admin/people/order', 'POST', {
+      department: 'research', people: [afterOrder[0], afterOrder[0]],
+    });
+    assert.equal(response.status, 400, 'duplicate members are rejected');
+
     response = await request('/api/auth/password', 'POST', { currentPassword: loginBody.password, newPassword: 'local-new-password-2026' });
     assert.equal(response.status, 200);
     response = await request('/api/admin/people');

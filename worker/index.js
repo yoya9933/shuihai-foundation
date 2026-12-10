@@ -1,4 +1,4 @@
-import { seedPersonnel, readPersonnel, renderPersonnel, validatePerson } from './personnel.js';
+import { departments, seedPersonnel, readPersonnel, renderPersonnel, validatePerson } from './personnel.js';
 import { HttpError, currentAdmin, requireAdmin, requireSameOrigin, readJson, setup, login, logout, changePassword } from './auth.js';
 
 const pages = __SITE_PAGES__;
@@ -47,6 +47,40 @@ async function api(request, env, path) {
   }
   await seedPersonnel(db);
   if (path === '/api/admin/people' && method === 'GET') return json(await readPersonnel(db, true));
+  if (path === '/api/admin/people/order' && method === 'POST') {
+    const body = await readJson(request);
+    if (!Object.hasOwn(departments, body.department) || !Array.isArray(body.people) || !body.people.length) {
+      throw new HttpError(400, '排序資料不正確，請重新整理名單。');
+    }
+    const ids = new Set();
+    const ordered = body.people.map(person => {
+      if (!person || typeof person.id !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(person.id) || ids.has(person.id)) {
+        throw new HttpError(400, '排序資料含有重複或無效的人員。');
+      }
+      ids.add(person.id);
+      return { id: person.id, version: versionNumber(person.version) };
+    });
+    // One statement validates the complete snapshot and applies every position atomically.
+    const result = await db.prepare(`
+      WITH proposed AS MATERIALIZED (
+        SELECT json_extract(value, '$.id') AS id, json_extract(value, '$.version') AS version,
+          (CAST(key AS INTEGER) + 1) * 10 AS sort_order FROM json_each(?)
+      ), eligible AS MATERIALIZED (
+        SELECT (SELECT COUNT(*) FROM personnel WHERE department = ?) = ?
+          AND (SELECT COUNT(*) FROM personnel p JOIN proposed r ON p.id = r.id AND p.version = r.version
+            WHERE p.department = ?) = ? AS valid
+      )
+      UPDATE personnel SET sort_order = (SELECT sort_order FROM proposed WHERE proposed.id = personnel.id),
+        version = version + 1, updated_at = ?
+      WHERE department = ? AND (SELECT valid FROM eligible) = 1
+      RETURNING id
+    `).bind(JSON.stringify(ordered), body.department, ordered.length, body.department, ordered.length,
+      new Date().toISOString(), body.department).all();
+    if (result.results.length !== ordered.length) {
+      throw new HttpError(409, '名單已由其他視窗更新，請重新整理後再排序。');
+    }
+    return json({ ok: true });
+  }
   if (path === '/api/admin/people' && method === 'POST') {
     const body = await readJson(request);
     let person;

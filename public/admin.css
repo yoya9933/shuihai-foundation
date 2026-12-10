@@ -34,13 +34,15 @@
 .admin-title-row h1 { color: var(--navy); font-size: 28px; }
 .admin-title-row p { color: var(--muted); margin-top: 5px; font-size: 14px; }
 .admin-card { border: 1px solid var(--line); border-radius: 6px; background: white; overflow: hidden; }
-.admin-toolbar { display: flex; align-items: end; gap: 16px; padding: 6px 24px 22px; border-bottom: 1px solid var(--line); }
-.admin-toolbar .search-control { flex: 1; }
+.admin-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 16px; padding: 6px 24px 22px; border-bottom: 1px solid var(--line); }
+.admin-toolbar .search-control { flex: 1 1 180px; }
 .admin-toolbar > div:not(.search-control) { width: 145px; }
-.admin-toolbar .button { min-height: 46px; }
+.admin-toolbar > div.toolbar-actions { display: flex; gap: 8px; width: auto; }
+.admin-toolbar .button { min-height: 46px; white-space: nowrap; }
 .list-summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 24px 16px; }
 .list-summary h2 { font-size: 18px; }
 .list-summary p { font-size: 14px; color: var(--muted); }
+.order-help { font-size: 14px; color: var(--muted); padding: 0 24px 16px; }
 .admin-table-scroll { overflow-x: auto; }
 .admin-table { min-width: 660px; }
 .admin-table td { padding: 15px 20px; vertical-align: middle; }
@@ -53,6 +55,9 @@
 .status-label.inactive { background: #e9edf2; color: #526078; }
 .edit-person { border: 1px solid #bfcbda; border-radius: 4px; color: var(--navy); background: white; padding: 5px 15px; min-height: 38px; font-size: 14px; }
 .edit-person:hover { border-color: var(--navy); background: #f2f5fa; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.move-person { border: 1px solid var(--line); border-radius: 4px; background: white; padding: 5px 10px; min-height: 38px; color: var(--navy); font: inherit; font-size: 14px; }
+.admin-page .move-person:disabled { cursor: default; opacity: .4; }
 .empty-list { text-align: center; padding: 40px 24px; color: var(--muted); }
 .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 24px; }
 .settings-card { padding: 26px; }
@@ -92,6 +97,8 @@
   .admin-toolbar { flex-wrap: wrap; padding: 4px 18px 18px; gap: 12px; }
   .admin-toolbar .search-control { flex-basis: 100%; }
   .admin-toolbar > div:not(.search-control) { flex: 1; }
+  .admin-toolbar > div.toolbar-actions { flex: 1 1 100%; }
+  .toolbar-actions .button { flex: 1; }
   .admin-toolbar label { margin-top: 10px; }
   .list-summary { padding-inline: 18px; }
   .settings-grid { grid-template-columns: 1fr; gap: 18px; }
@@ -100,12 +107,15 @@
   .admin-table tbody { display: block; }
   .admin-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; padding: 18px; border-top: 1px solid var(--line); }
   .admin-table td { padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
-  .admin-table td:first-child { align-self: center; }
+  .admin-table td:first-child { grid-column: 1 / -1; align-self: center; }
   .admin-table td:nth-child(2) { grid-row: 2; grid-column: 1; }
   .admin-table td:nth-child(3) { grid-row: 2; grid-column: 2; }
   .admin-table td:nth-child(4) { grid-row: 3; grid-column: 1; }
   .admin-table td:nth-child(5) { grid-row: 3; grid-column: 2; }
-  .admin-table td:last-child { grid-row: 1; grid-column: 2; text-align: right; }
+  .admin-table td:last-child { grid-row: 4; grid-column: 1 / -1; text-align: right; }
+  .row-actions { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 12px; }
+  .row-actions .edit-person { margin-right: auto; }
+  .order-help { padding-inline: 18px; }
   .admin-table td:nth-child(2)::before { content: '所屬單位'; }
   .admin-table td:nth-child(3)::before { content: '職稱／區域'; }
   .admin-table td:nth-child(4)::before { content: '順序'; }
@@ -115,5 +125,5 @@
   .auth-panel { margin-block: 32px; padding: 28px; }
   .admin-page dialog { padding: 22px; }
   .form-grid { grid-template-columns: 1fr; }
-  .dialog-actions .button { flex: 1; padding: 10px 12px; }
+  .dialog-actions .button { flex: 1; padding: 10px 12px; font-size: 14px; white-space: nowrap; }
 }

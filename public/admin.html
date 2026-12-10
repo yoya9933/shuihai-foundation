@@ -7,15 +7,15 @@
   <meta name="theme-color" content="#13294b">
   <title>網站管理｜水海基金會</title>
   <link rel="stylesheet" href="styles.css?v=3053aed4300d">
-  <link rel="stylesheet" href="admin.css?v=1">
-  <script src="admin.js?v=1" defer></script>
+  <link rel="stylesheet" href="admin.css?v=adf7e7c4b8f9">
+  <script src="admin.js?v=1501b91a6d22" defer></script>
 </head>
 <body class="admin-page">
   <a class="skip-link" href="#main">跳至主要內容</a>
   <header class="admin-header">
     <a class="admin-brand" href="index.html"><small>財團法人</small>成大水利海洋研究發展文教基金會</a>
     <div class="header-actions">
-      <a href="index.html" target="_blank" rel="noopener">查看官網</a>
+      <a id="preview-link" href="organization.html" target="_blank" rel="noopener">查看官網名單</a>
       <span id="account-name" hidden></span>
       <button id="logout" class="button button-secondary" type="button" hidden>登出</button>
     </div>
@@ -67,9 +67,10 @@
           <div class="admin-toolbar">
             <div class="search-control"><label for="person-search">搜尋人員</label><input id="person-search" type="search" placeholder="姓名、職稱或單位"></div>
             <div><label for="status-filter">顯示狀態</label><select id="status-filter"><option value="all">全部狀態</option><option value="active">顯示中</option><option value="inactive">已停用</option></select></div>
-            <button id="refresh-list" class="button button-secondary" type="button">重新整理</button>
+            <div class="toolbar-actions"><button id="clear-filters" class="button button-secondary" type="button">清除篩選</button><button id="refresh-list" class="button button-secondary" type="button">重新整理</button></div>
           </div>
           <div class="list-summary"><h2 id="list-title">全部人員</h2><p id="list-count" role="status"></p></div>
+          <p class="order-help">使用上移、下移調整同職稱人員的順序。</p>
           <div class="admin-table-scroll">
             <table class="admin-table"><caption class="sr-only">可編輯的人員名單</caption>
               <thead><tr><th scope="col">姓名</th><th scope="col">所屬單位</th><th scope="col">職稱／區域</th><th scope="col">順序</th><th scope="col">狀態</th><th scope="col">操作</th></tr></thead>

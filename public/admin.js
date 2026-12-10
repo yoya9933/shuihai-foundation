@@ -16,6 +16,9 @@ let editingPerson = null;
 let setupRequired = false;
 let savingPerson = false;
 let newPersonId = null;
+let sorting = false;
+let personSnapshot = '';
+let contactSnapshot = '';
 
 function message(id, text, isError = false) {
   const element = byId(id);
@@ -66,7 +69,7 @@ function showAuth(firstSetup) {
 }
 
 async function openDashboard(username) {
-  await loadPeople();
+  await loadPeople(true);
   byId('auth-panel').hidden = true;
   byId('dashboard').hidden = false;
   byId('logout').hidden = false;
@@ -74,25 +77,43 @@ async function openDashboard(username) {
   byId('account-name').hidden = false;
 }
 
-async function loadPeople() {
+async function loadPeople(resetContact = false) {
   const data = await api('/api/admin/people');
   people = data.people;
-  contactVersion = data.contact.version;
-  byId('contact-name').value = data.contact.name;
+  if (resetContact || byId('contact-name').value === contactSnapshot) {
+    contactVersion = data.contact.version;
+    byId('contact-name').value = data.contact.name;
+    contactSnapshot = data.contact.name;
+  }
   renderPeople();
+}
+
+function orderedPeople() {
+  const ordered = [];
+  for (const unit of Object.keys(departments)) {
+    const members = people.filter(person => person.department === unit)
+      .sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'zh-Hant'));
+    const roles = new Map();
+    for (const member of members) {
+      const group = roles.get(member.role) || [];
+      group.push(member);
+      roles.set(member.role, group);
+    }
+    ordered.push(...[...roles.values()].flat());
+  }
+  return ordered;
 }
 
 function renderPeople() {
   const search = byId('person-search').value.trim().toLocaleLowerCase();
   const status = byId('status-filter').value;
-  const visible = people.filter(person => {
+  const ordered = orderedPeople();
+  const visible = ordered.filter(person => {
     const matchesDepartment = department === 'all' || person.department === department;
     const matchesStatus = status === 'all' || Boolean(person.active) === (status === 'active');
     const matchesSearch = `${person.name} ${person.role} ${departments[person.department]}`.toLocaleLowerCase().includes(search);
     return matchesDepartment && matchesStatus && matchesSearch;
   });
-  const departmentOrder = Object.keys(departments);
-  visible.sort((a, b) => departmentOrder.indexOf(a.department) - departmentOrder.indexOf(b.department) || a.sort_order - b.sort_order || a.name.localeCompare(b.name, 'zh-Hant'));
   const rows = byId('people-rows');
   rows.replaceChildren();
   for (const person of visible) {
@@ -109,22 +130,83 @@ function renderPeople() {
     badge.textContent = person.active ? '顯示中' : '已停用';
     statusCell.append(badge);
     const actionCell = document.createElement('td');
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
     const edit = document.createElement('button');
     edit.className = 'edit-person';
     edit.type = 'button';
     edit.textContent = '編輯';
+    edit.disabled = sorting;
     edit.setAttribute('aria-label', `編輯${person.name}（${person.role}）`);
     edit.addEventListener('click', () => openPerson(person));
-    actionCell.append(edit);
+    actions.append(edit);
+    const peers = ordered.filter(item => item.department === person.department && item.role === person.role);
+    const position = peers.findIndex(item => item.id === person.id);
+    if (peers.length > 1) {
+      for (const [label, direction] of [['上移', -1], ['下移', 1]]) {
+        const move = document.createElement('button');
+        move.type = 'button';
+        move.className = 'move-person';
+        move.textContent = label;
+        move.setAttribute('aria-label', `${label}${person.name}（${person.role}）`);
+        move.disabled = sorting || position + direction < 0 || position + direction >= peers.length;
+        move.addEventListener('click', () => movePerson(person, peers[position + direction]));
+        actions.append(move);
+      }
+    }
+    actionCell.append(actions);
     row.append(statusCell, actionCell);
     rows.append(row);
   }
   byId('empty-list').hidden = visible.length > 0;
   byId('list-title').textContent = department === 'all' ? '全部人員' : departments[department];
-  byId('list-count').textContent = `共 ${visible.length} 筆`;
+  const activeCount = visible.filter(person => person.active).length;
+  byId('list-count').textContent = `共 ${visible.length} 筆 · 顯示 ${activeCount} 筆 · 停用 ${visible.length - activeCount} 筆`;
+  byId('add-person').disabled = sorting;
+  byId('refresh-list').disabled = sorting;
+  byId('preview-link').href = department === 'research' ? 'researchers.html'
+    : ['promotion', 'lecturers'].includes(department) ? 'lecturers.html' : 'organization.html';
   for (const count of document.querySelectorAll('[data-count]')) {
     count.textContent = people.filter(person => count.dataset.count === 'all' || person.department === count.dataset.count).length;
   }
+}
+
+async function movePerson(person, neighbor) {
+  if (sorting || !neighbor) return;
+  const members = orderedPeople().filter(item => item.department === person.department);
+  const currentIndex = members.findIndex(item => item.id === person.id);
+  const neighborIndex = members.findIndex(item => item.id === neighbor.id);
+  [members[currentIndex], members[neighborIndex]] = [members[neighborIndex], members[currentIndex]];
+  sorting = true;
+  renderPeople();
+  message('page-message', '正在儲存順序…');
+  try {
+    await api('/api/admin/people/order', 'POST', {
+      department: person.department,
+      people: members.map(item => ({ id: item.id, version: item.version })),
+    });
+    try {
+      await loadPeople();
+      message('page-message', '順序已儲存，官網名單已更新。');
+    } catch {
+      message('page-message', '順序已儲存，請重新整理以載入最新名單。', true);
+    }
+  } catch (error) {
+    message('page-message', error.message, true);
+  } finally {
+    sorting = false;
+    renderPeople();
+  }
+}
+
+function personFormValues() {
+  return JSON.stringify(['person-name', 'person-department', 'person-role', 'person-order']
+    .map(id => byId(id).value).concat(byId('person-active').checked));
+}
+
+function mayClosePerson() {
+  if (savingPerson) return false;
+  return personSnapshot === personFormValues() || window.confirm('人員資料尚未儲存。確定放棄這次修改？');
 }
 
 function updateRoleSuggestions() {
@@ -151,6 +233,7 @@ function openPerson(person = null) {
   byId('person-order').value = person?.sort_order ?? Math.min(lastOrder + 10, 9999);
   byId('person-active').checked = person ? Boolean(person.active) : true;
   updateRoleSuggestions();
+  personSnapshot = personFormValues();
   message('person-error', '');
   byId('person-dialog').showModal();
   byId('person-name').focus();
@@ -207,6 +290,16 @@ byId('department-filters').addEventListener('click', event => {
 });
 byId('person-search').addEventListener('input', renderPeople);
 byId('status-filter').addEventListener('change', renderPeople);
+byId('clear-filters').addEventListener('click', () => {
+  byId('person-search').value = '';
+  byId('status-filter').value = 'all';
+  department = 'all';
+  for (const item of byId('department-filters').querySelectorAll('button')) {
+    item.setAttribute('aria-pressed', String(item.dataset.department === 'all'));
+  }
+  renderPeople();
+  byId('person-search').focus();
+});
 byId('person-department').addEventListener('change', updateRoleSuggestions);
 byId('add-person').addEventListener('click', () => openPerson());
 byId('refresh-list').addEventListener('click', async () => {
@@ -247,16 +340,19 @@ byId('person-form').addEventListener('submit', async event => {
     buttons.forEach(button => { button.disabled = false; });
   }
 });
-byId('person-dialog').addEventListener('cancel', event => { if (savingPerson) event.preventDefault(); });
+byId('person-dialog').addEventListener('cancel', event => { if (!mayClosePerson()) event.preventDefault(); });
 
 byId('contact-form').addEventListener('submit', async event => {
   event.preventDefault();
   const button = event.submitter;
+  const submittedName = byId('contact-name').value.trim();
   button.disabled = true;
   message('contact-message', '');
   try {
-    await api('/api/admin/contact', 'PUT', { name: byId('contact-name').value, version: contactVersion });
+    await api('/api/admin/contact', 'PUT', { name: submittedName, version: contactVersion });
     contactVersion++;
+    if (byId('contact-name').value.trim() === submittedName) byId('contact-name').value = submittedName;
+    contactSnapshot = submittedName;
     message('contact-message', '已儲存，官網聯絡人已更新。');
   } catch (error) {
     message('contact-message', error.message, true);
@@ -294,8 +390,20 @@ byId('password-form').addEventListener('submit', async event => {
   }
 });
 for (const button of document.querySelectorAll('[data-close]')) {
-  button.addEventListener('click', () => byId(button.dataset.close).close());
+  button.addEventListener('click', () => {
+    if (button.dataset.close === 'person-dialog' && !mayClosePerson()) return;
+    byId(button.dataset.close).close();
+  });
 }
+
+window.addEventListener('beforeunload', event => {
+  const unsavedPerson = byId('person-dialog').open && personSnapshot !== personFormValues();
+  const unsavedContact = !byId('dashboard').hidden && contactSnapshot !== byId('contact-name').value;
+  if (unsavedPerson || unsavedContact) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 
 async function initialize() {
   try {
