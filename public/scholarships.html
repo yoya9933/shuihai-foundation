@@ -11,12 +11,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=3053aed4300d">
+    <link rel="stylesheet" href="styles.css?v=49713792f940">
     <script src="site.js?v=ac2f0e20d6d7" defer>
     </script>
-    <script src="scholarships.js?v=78eb6a9e844d" defer>
-    </script>
-    <script src="app.js?v=4bc5323539cf" defer>
+<script type="module" src="app.js?v=e9a879487652">
     </script>
   </head>
   <body data-page="scholarships">
@@ -52,9 +50,9 @@
           <a href="about.html">
             關於基金會
           </a>
-          <a href="organization.html">
-            組織與人事
-          </a>
+          <a href="announcements.html">最新公告</a>
+          <a href="organization.html">組織架構</a>
+          <a href="personnel.html">人員名單</a>
           <a href="scholarships.html" class="nav-active" aria-current="page">
             獎學金資訊
           </a>
@@ -99,6 +97,7 @@
               <div class="panel-body">
                 <div class="notice-toolbar">
                   <div class="filters" role="group" aria-label="公告分類">
+                    <button type="button" class="filter" data-filter="doctor" aria-pressed="false" hidden>博士班</button>
                     <button type="button" class="filter active" data-filter="all" aria-pressed="true">
                       全部獎學金
                     </button>
@@ -117,7 +116,7 @@
                   </label>
                 </div>
                 <div class="table-caption">
-                  <p id="results-count" aria-live="polite" aria-atomic="true">
+                  <p id="results-count" aria-live="polite" aria-atomic="true"><!-- content:count --><!-- /content -->
                   </p>
                   <span class="scroll-hint">
                     表格可左右滑動
@@ -144,7 +143,7 @@
                         </th>
                       </tr>
                     </thead>
-                    <tbody id="notice-list" role="rowgroup">
+                    <tbody id="notice-list" role="rowgroup"><!-- content:rows --><!-- /content -->
                     </tbody>
                   </table>
                 </div>
@@ -197,7 +196,7 @@
                       送交申請
                     </h3>
                     <p>
-                      於申請期間送交成大水利系辦公室。
+                      依各項獎學金公告的期間與方式送件。
                     </p>
                   </li>
                   <li>
@@ -212,20 +211,11 @@
                 <h3 class="subheading">
                   應備文件
                 </h3>
-                <ul class="terms">
-                  <li>
-                    成績單正本 1 份。
-                  </li>
-                  <li>
-                    惠民實業獎學金另須自傳（含家庭境況概述）及其他有利審查資料。
-                  </li>
-                </ul>
+                <p>請開啟欲申請的獎學金，查閱「應繳文件」與「申請期間與方式」。</p>
                 <h3 class="subheading">
                   申請表與送件
                 </h3>
-                <p class="application-instructions">
-                  請至成大水利系網站「公告訊息／獎學金資訊／水利基金會獎學金／申請表格下載」取得申請表，將文件送交水利系辦公室。逾期不予受理。
-                </p>
+                <p class="application-instructions">各項獎學金的申請表、送件方式與附件列於詳細辦法中。</p>
                 <a class="button button-primary" href="downloads.html">
                   下載獎學金辦法
                 </a>
@@ -244,44 +234,11 @@
                           辦理項目
                         </th>
                         <th scope="col">
-                          辦法所列時程
+                          申請期間與方式
                         </th>
                       </tr>
                     </thead>
-                    <tbody>
-                      <tr>
-                        <th scope="row">
-                          獎學金公告
-                        </th>
-                        <td>
-                          開學後兩個月內
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row">
-                          提出申請
-                        </th>
-                        <td>
-                          10 月 5 日至 10 月 16 日
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row">
-                          資格審查
-                        </th>
-                        <td>
-                          申請截止後，由受聘委員審查
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row">
-                          獎學金頒發
-                        </th>
-                        <td>
-                          每年 11 月中旬
-                        </td>
-                      </tr>
-                    </tbody>
+                    <tbody><!-- content:schedule --><!-- /content --></tbody>
                   </table>
                 </div>
               </div>
@@ -291,50 +248,9 @@
                 常見問答
               </h2>
               <div class="faq-list panel-body">
-                <details>
-                  <summary>
-                    哪些學生可以申請？
-                    <span aria-hidden="true">
-                      +
-                    </span>
-                  </summary>
-                  <p>
-                    獎學金適用於成功大學水利及海洋工程學系大學部二年級以上，以及水利所碩士班二年級學生。大禹獎學金另包含海事所、自災所碩士班二年級學生。各項成績條件可於獎學金辦法查閱。
-                  </p>
-                </details>
-                <details>
-                  <summary>
-                    已領取其他獎學金，還可以申請嗎？
-                    <span aria-hidden="true">
-                      +
-                    </span>
-                  </summary>
-                  <p>
-                    申請者須未領取其他高於本項獎學金金額之獎學金。
-                  </p>
-                </details>
-                <details>
-                  <summary>
-                    惠民實業獎學金需要哪些文件？
-                    <span aria-hidden="true">
-                      +
-                    </span>
-                  </summary>
-                  <p>
-                    須檢附成績單正本 1 份、自傳（含家庭境況概述），以及其他有利於審查的資料。審核時除學業成績外，優先考量低收入所得家庭學生。
-                  </p>
-                </details>
-                <details>
-                  <summary>
-                    申請資料要送到哪裡？
-                    <span aria-hidden="true">
-                      +
-                    </span>
-                  </summary>
-                  <p>
-                    請送交成大水利系辦公室，地址為臺南市東區大學路一號。聯絡人為<!-- personnel:contact -->盧貞君<!-- /personnel -->，電話（06）2757575 分機 63250 轉 30。
-                  </p>
-                </details>
+                <details><summary>如何確認申請資格與應繳文件？</summary><p>點選獎學金名稱即可查閱資格、名額、申請方式與應繳文件。</p></details>
+                <details><summary>如何取得申請表與辦法？</summary><p>各項獎學金詳細內容提供申請表連結與相關附件，也可至文件下載頁查閱。</p></details>
+                <details><summary>如何聯絡承辦人？</summary><p>聯絡人為<!-- personnel:contact -->盧貞君<!-- /personnel -->，電話（06）2757575 分機 63250 轉 30。</p></details>
               </div>
             </section>
           </div>

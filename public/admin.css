@@ -1,4 +1,40 @@
 .admin-page { background: #f3f5f8; }
+.admin-page textarea { width: 100%; padding: 12px; border: 1px solid #afbbcb; border-radius: 4px; resize: vertical; font: inherit; line-height: 1.7; }
+#management-nav { margin-bottom: 24px; border-bottom: 1px solid var(--line); padding-bottom: 20px; }
+#personnel-sidebar > p { padding: 24px 14px 0; color: var(--muted); font-size: 14px; }
+.content-count { padding: 18px 24px; color: var(--muted); font-size: 14px; }
+.content-row { padding: 24px; border-top: 1px solid var(--line); }
+.content-row h2 { font-size: 19px; margin-bottom: 10px; overflow-wrap: anywhere; }
+.content-row .row-actions { margin-top: 18px; }
+.content-row .button { font-size: 14px; min-height: 40px; padding: 8px 16px; }
+.admin-page #content-dialog { width: min(900px, calc(100% - 24px)); }
+.admin-page fieldset { border: 1px solid var(--line); padding: 18px; margin: 24px 0; border-radius: 4px; min-width: 0; }
+.admin-page legend { font-weight: 700; padding-inline: 6px; }
+.level-options { display: flex; flex-wrap: wrap; gap: 20px; }
+.admin-page .level-options label { margin: 0; display: flex; align-items: center; gap: 8px; }
+.level-options input { width: 20px; height: 20px; accent-color: var(--navy); }
+.award-edit-row { display: grid; grid-template-columns: 2fr 1.3fr 1fr; gap: 12px; padding-bottom: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.award-edit-row label { margin-top: 0; }
+.award-edit-row button { grid-column: 1 / -1; justify-self: end; font-size: 14px; }
+.attachment-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.attachment-row a { overflow-wrap: anywhere; min-width: 0; }
+.attachment-row button { flex-shrink: 0; font-size: 14px; }
+.discard-prompt { padding: 18px; border: 1px solid #b18d53; background: #fffaef; margin-top: 18px; }
+.discard-prompt p { margin-bottom: 12px; }
+.content-save-actions { position: sticky; bottom: -30px; margin: 26px -30px -30px; padding: 18px 30px; background: white; z-index: 1; align-items: center; }
+#content-save-state { margin-right: auto; color: var(--muted); font-size: 14px; }
+@media (max-width: 800px) {
+  .content-save-actions { bottom: -22px; margin-inline: -22px; margin-bottom: -22px; padding: 16px 22px; flex-wrap: wrap; }
+  #content-save-state { flex-basis: 100%; }
+  #content-save-state:empty { display: none; }
+}
+@media (max-width: 600px) {
+  .award-edit-row { grid-template-columns: 1fr; }
+  .attachment-row { align-items: start; flex-direction: column; }
+  .content-row .row-actions { justify-content: start; }
+  #management-nav { margin-bottom: 12px; padding-bottom: 12px; }
+  #personnel-sidebar > p { display: none; }
+}
 .admin-header { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 36px; background: var(--navy); color: white; border-bottom: 3px solid var(--gold); }
 .admin-brand { color: white; text-decoration: none; font: 700 20px/1.5 var(--serif); }
 .admin-brand small { display: block; font: 400 14px/1.5 var(--sans); color: #d0dbeb; }

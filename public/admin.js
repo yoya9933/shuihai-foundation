@@ -50,6 +50,7 @@ async function api(path, method = 'GET', body) {
 }
 
 function showAuth(firstSetup) {
+  document.dispatchEvent(new Event('admin-auth'));
   setupRequired = firstSetup;
   byId('dashboard').hidden = true;
   byId('auth-panel').hidden = false;
@@ -60,7 +61,7 @@ function showAuth(firstSetup) {
   byId('setup-code').required = firstSetup;
   byId('password-confirm').required = firstSetup;
   byId('auth-title').textContent = firstSetup ? '建立管理帳號' : '管理者登入';
-  byId('auth-description').textContent = firstSetup ? '完成首次設定後，即可使用自己的帳號密碼管理網站。' : '登入後即可管理官網人員名單。';
+  byId('auth-description').textContent = firstSetup ? '完成首次設定後，即可使用自己的帳號密碼管理網站。' : '管理人員、獎學金與最新公告。';
   byId('auth-submit').textContent = firstSetup ? '建立帳號並進入後台' : '登入後台';
   byId('password').autocomplete = firstSetup ? 'new-password' : 'current-password';
   byId('password').minLength = firstSetup ? 12 : 1;
@@ -75,6 +76,7 @@ async function openDashboard(username) {
   byId('logout').hidden = false;
   byId('account-name').textContent = username;
   byId('account-name').hidden = false;
+  document.dispatchEvent(new Event('admin-ready'));
 }
 
 async function loadPeople(resetContact = false) {
@@ -165,7 +167,7 @@ function renderPeople() {
   byId('add-person').disabled = sorting;
   byId('refresh-list').disabled = sorting;
   byId('preview-link').href = department === 'research' ? 'researchers.html'
-    : ['promotion', 'lecturers'].includes(department) ? 'lecturers.html' : 'organization.html';
+    : ['promotion', 'lecturers'].includes(department) ? 'lecturers.html' : 'personnel.html';
   for (const count of document.querySelectorAll('[data-count]')) {
     count.textContent = people.filter(person => count.dataset.count === 'all' || person.department === count.dataset.count).length;
   }

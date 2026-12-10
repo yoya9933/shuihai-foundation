@@ -51,17 +51,17 @@ export async function requireAdmin(request, db) {
   return admin;
 }
 
-export function requireSameOrigin(request) {
+export function requireSameOrigin(request, jsonBody = true) {
   if (request.headers.get('Origin') !== new URL(request.url).origin
       || request.headers.get('X-Requested-With') !== 'ShuihaiAdmin') {
     throw new HttpError(403, '請由網站後台操作。');
   }
-  if (!request.headers.get('Content-Type')?.startsWith('application/json')) {
+  if (jsonBody && !request.headers.get('Content-Type')?.startsWith('application/json')) {
     throw new HttpError(415, '請使用 JSON 格式。');
   }
 }
 
-export async function readJson(request) {
+export async function readBytes(request, maximum = 8192) {
   if (!request.body) throw new HttpError(400, '請填寫資料。');
   const reader = request.body.getReader();
   const chunks = [];
@@ -70,7 +70,7 @@ export async function readJson(request) {
     const { done, value } = await reader.read();
     if (done) break;
     size += value.byteLength;
-    if (size > 8192) {
+    if (size > maximum) {
       await reader.cancel();
       throw new HttpError(413, '送出的資料過長。');
     }
@@ -82,6 +82,11 @@ export async function readJson(request) {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
+  return bytes;
+}
+
+export async function readJson(request, maximum = 8192) {
+  const bytes = await readBytes(request, maximum);
   try {
     const body = JSON.parse(new TextDecoder().decode(bytes));
     if (!body || typeof body !== 'object' || Array.isArray(body)) throw new Error();

@@ -1,0 +1,116 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
+import { scholarshipDetails } from '../public/content-view.js';
+
+test('content management persists scholarships, announcements and original attachments', async () => {
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, scriptPath: 'dist/server/index.js', compatibilityDate: '2026-12-01',
+    d1Databases: ['DB'], r2Buckets: ['BUCKET'], bindings: { ADMIN_SETUP_TOKEN: 'local-test-code' },
+    assets: { directory: 'dist/client', binding: 'ASSETS', run_worker_first: true, routerConfig: { has_user_worker: true } },
+  }));
+  try {
+    const db = await mf.getD1Database('DB');
+    for (const file of (await readdir('drizzle')).filter(name => name.endsWith('.sql')).sort()) {
+      for (const statement of (await readFile(`drizzle/${file}`, 'utf8')).split('--> statement-breakpoint')) {
+        await db.prepare(statement.trim()).run();
+      }
+    }
+    const origin = 'https://foundation.test';
+    let cookie = '';
+    const headers = () => ({ Origin: origin, Cookie: cookie, 'X-Requested-With': 'ShuihaiAdmin', 'Content-Type': 'application/json' });
+    const request = (path, method = 'GET', body, extra = {}) => mf.dispatchFetch(origin + path, {
+      method, headers: { ...headers(), ...extra }, body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const publicRequest = path => request(path, 'GET', undefined, { Cookie: '' });
+    const entries = async (admin = false) => (await (await request(admin ? '/api/admin/content' : '/api/content')).json()).entries;
+    assert.equal((await request('/api/admin/content')).status, 401);
+    const seed = await entries();
+    assert.equal(seed.length, 6);
+    assert.equal(new Set(seed.map(item => item.id)).size, 6);
+    assert.equal((await entries()).length, 6, 'seeding must be idempotent');
+    let response = await request('/api/auth/setup', 'POST', { username: 'cmsadmin', password: 'cms-test-password-2026', setupCode: 'local-test-code' });
+    assert.equal(response.status, 201, await response.clone().text());
+    cookie = response.headers.get('Set-Cookie').split(';')[0];
+
+    const pdf = new Uint8Array(await readFile('public/assets/documents/大禹獎學金頒發辦法.pdf'));
+    const upload = (bytes, extra = {}) => mf.dispatchFetch(origin + '/api/admin/files', {
+      method: 'POST', headers: { ...headers(), 'Content-Type': 'application/octet-stream', 'X-File-Name': encodeURIComponent('獎學金申請附件.pdf'), ...extra }, body: bytes,
+    });
+    assert.equal((await upload(pdf, { Cookie: '' })).status, 401);
+    assert.equal((await upload(pdf, { Origin: 'https://attacker.test' })).status, 403);
+    assert.equal((await upload(new TextEncoder().encode('<script>bad</script>'))).status, 400);
+    assert.equal((await upload(new Uint8Array(10 * 1024 * 1024 + 1))).status, 413);
+    response = await upload(pdf);
+    assert.equal(response.status, 201, await response.clone().text());
+    const file = await response.json();
+    assert.equal((await publicRequest(file.url)).status, 404, 'unattached files stay private');
+    assert.deepEqual(new Uint8Array(await (await request(file.url)).arrayBuffer()), pdf, 'uploaded bytes are unchanged');
+
+    const announcement = { id: crypto.randomUUID(), kind: 'announcement', title: '獎學金申請 <script>alert(1)</script>',
+      category: '獎學金', publication_date: '2026-01-01', body: '第一段公告\n補充說明\n\n第二段公告', attachments: [file], status: 'draft', sort_order: 0 };
+    response = await request('/api/admin/content', 'POST', announcement);
+    assert.equal(response.status, 201, await response.clone().text());
+    assert.equal((await request('/api/admin/content', 'POST', announcement)).status, 201, 'create retries are idempotent');
+    assert.equal((await entries(true)).length, 7);
+    assert.equal((await entries()).length, 6);
+    const update = { ...announcement, status: 'published', version: 1 };
+    assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', update, { Origin: 'https://attacker.test' })).status, 403);
+    assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', update)).status, 200);
+    assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', update)).status, 409, 'stale writes cannot overwrite a newer edit');
+    for (const path of ['/', '/announcements.html']) {
+      const html = await (await publicRequest(path)).text();
+      assert.ok(html.includes('獎學金申請 &lt;script&gt;alert(1)&lt;/script&gt;'));
+      assert.ok(!html.includes('<script>alert(1)</script>'));
+    }
+    assert.deepEqual(new Uint8Array(await (await publicRequest(file.url)).arrayBuffer()), pdf);
+    const detail = await (await publicRequest(`/announcements.html?id=${announcement.id}`)).text();
+    assert.ok(detail.includes('第一段公告'));
+    assert.ok(detail.includes('第二段公告'));
+    assert.ok(detail.includes(file.url));
+    assert.ok(!(await (await publicRequest('/announcements.html?q=無此關鍵字')).text()).includes('獎學金申請 &lt;script&gt;'));
+    assert.match((await publicRequest(file.url)).headers.get('Content-Disposition'), /attachment/);
+    assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', { ...update, version: 2, publication_date: '2099-01-01' })).status, 200);
+    assert.equal((await entries()).length, 6, 'scheduled announcements stay hidden until publication');
+    assert.equal((await publicRequest(file.url)).status, 404);
+    assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', { ...update, version: 3, status: 'archived' })).status, 200);
+    assert.equal((await entries()).length, 6);
+    for (const change of [{ publication_date: '2026-02-30' }, { body: '' }, { attachments: [{ name: 'bad', url: 'javascript:alert(1)' }] }]) {
+      assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', { ...update, ...change, version: 4 })).status, 400);
+    }
+
+    const scholarship = { ...seed[0], title: '更新後獎學金', summary: '更新後首頁摘要', attachments: [file],
+      awards: [{ group: '大學部', amount: '每名 25,000 元', places: '8 名' }],
+      applicationStart: '2026-10-01', applicationEnd: '2026-10-31', applicationInstructions: '更新後送件方式', applicationUrl: 'https://example.com/form' };
+    assert.equal((await request(`/api/admin/content/${scholarship.id}`, 'PUT', scholarship)).status, 200);
+    assert.equal((await request(`/api/admin/content/${scholarship.id}`, 'PUT', scholarship)).status, 409);
+    assert.ok((await (await publicRequest('/')).text()).includes('更新後首頁摘要'));
+    const html = await (await publicRequest('/scholarships.html')).text();
+    for (const text of ['更新後獎學金', '25,000', '8 名', '2026-10-31']) assert.ok(html.includes(text), text);
+    const downloads = await (await publicRequest('/downloads.html')).text();
+    assert.ok(downloads.includes(file.url));
+    assert.ok(!downloads.includes('download>\n                <span>\n                  大禹獎學金'));
+    const current = (await entries(true)).find(item => item.id === scholarship.id);
+    assert.ok(scholarshipDetails(current).includes('更新後送件方式'));
+    assert.ok(scholarshipDetails(current).includes('https://example.com/form'));
+    for (const change of [{ applicationEnd: '2026-09-01' }, { applicationEnd: '' }, { applicationUrl: 'javascript:alert(1)' }, { levels: ['invalid'] }]) {
+      assert.equal((await request(`/api/admin/content/${scholarship.id}`, 'PUT', { ...current, ...change })).status, 400);
+    }
+    assert.equal((await request(`/api/admin/content/${scholarship.id}`, 'PUT', { ...current, status: 'archived' })).status, 200);
+    for (const path of ['/', '/scholarships.html', '/downloads.html']) assert.ok(!(await (await publicRequest(path)).text()).includes('更新後獎學金'));
+    assert.equal((await publicRequest(file.url)).status, 404);
+    assert.equal((await entries()).length, 5);
+    const newScholarship = { ...scholarship, id: crypto.randomUUID(), status: 'draft' };
+    assert.equal((await request('/api/admin/content', 'POST', newScholarship)).status, 201);
+    assert.equal((await entries()).length, 5);
+    assert.equal((await request(`/api/admin/content/${newScholarship.id}`, 'PUT', { ...newScholarship, version: 1, status: 'published' })).status, 200);
+    assert.equal((await entries()).length, 6);
+    assert.ok((await (await publicRequest('/downloads.html')).text()).includes(file.url));
+    const partialDraft = { ...newScholarship, id: crypto.randomUUID(), status: 'draft', awards: [{ group: '大學部', amount: '', places: '' }] };
+    assert.equal((await request('/api/admin/content', 'POST', partialDraft)).status, 201);
+    assert.equal((await request(`/api/admin/content/${partialDraft.id}`, 'PUT', { ...partialDraft, status: 'published', version: 1 })).status, 400);
+    assert.ok((await (await publicRequest('/charter.html')).text()).includes('組織章程'));
+    assert.ok(!(await (await publicRequest('/charter.html')).text()).includes(' download'));
+  } finally { await mf.dispose(); }
+});

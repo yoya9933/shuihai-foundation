@@ -1,4 +1,4 @@
-const scholarships = [
+export const scholarships = [
   {
     id: 'scholarship-a', title: '大禹獎學金', subtitle: '大學部與碩士班向學支持',
     file: '大禹獎學金頒發辦法.pdf',

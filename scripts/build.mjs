@@ -35,7 +35,8 @@ const workerConfig = {
   main: 'index.js',
   compatibility_date: '2026-12-01',
   assets: { directory: '../client', binding: 'ASSETS', run_worker_first: true },
-  d1_databases: [{ binding: 'DB', database_name: 'shuihai-local', database_id: '00000000-0000-4000-8000-000000000000' }],
+  d1_databases: [{ binding: 'DB', database_name: 'shuihai-local', database_id: '00000000-0000-4000-8000-000000000000', migrations_dir: '../.openai/drizzle' }],
+  r2_buckets: [{ binding: 'BUCKET', bucket_name: 'shuihai-local-files' }],
 };
 await writeFile(join(output, 'server/wrangler.json'), JSON.stringify(workerConfig, null, 2));
 // Keep preview-generated middleware outside the deployable build directory.
@@ -43,6 +44,7 @@ await mkdir(join(root, '.sites-runtime'), { recursive: true });
 await writeFile(join(root, '.sites-runtime/wrangler.json'), JSON.stringify({
   ...workerConfig,
   main: '../dist/server/index.js',
+  d1_databases: workerConfig.d1_databases.map(database => ({ ...database, migrations_dir: '../drizzle' })),
   assets: { ...workerConfig.assets, directory: '../dist/client' },
 }, null, 2));
 console.log('Built website, personnel administration and database migrations.');

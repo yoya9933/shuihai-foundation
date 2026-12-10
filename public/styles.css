@@ -311,3 +311,41 @@ body:has(dialog[open]) { overflow: hidden; }
   body:has(dialog[open]) { overflow: visible; }
   .table-scroll { overflow: visible; }
 }
+/* Published announcements and scholarship application periods. */
+.announcements-page { padding-block: 36px; max-width: 1040px; }
+.announcement { scroll-margin-top: 24px; }
+.announcement-body { overflow-wrap: anywhere; }
+.announcement-body p + p { margin-top: 16px; }
+.application-period { color: var(--navy); font-weight: 700; }
+.announcement-list { list-style: none; margin: 0; padding: 0 28px; }
+.announcement-list li { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 22px; padding: 24px 0; border-top: 1px solid var(--line); }
+.announcement-list li:first-child { border-top: 0; }
+.announcement-list time { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; padding-top: 3px; }
+.announcement-list a { display: block; font-weight: 700; font-size: 18px; text-decoration: none; overflow-wrap: anywhere; }
+.announcement-list a:hover { text-decoration: underline; }
+.announcement-category { display: block; color: var(--muted); font-size: 13px; margin-bottom: 5px; }
+.announcement-search { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; padding: 24px 28px; border-bottom: 1px solid var(--line); }
+.announcement-search > div:first-child { flex: 1 1 240px; }
+.announcement-search label { display: block; font-size: 14px; margin-bottom: 6px; }
+.announcement-search input, .announcement-search select { width: 100%; min-height: 46px; border: 1px solid #afbbcb; border-radius: 4px; padding: 10px 12px; font: inherit; background: white; color: var(--ink); }
+.announcement-count { padding: 18px 28px 0; color: var(--muted); font-size: 14px; }
+.announcement-back { margin-bottom: 20px; }
+.announcement .detail-meta { margin-bottom: 24px; }
+.announcement .panel-heading { overflow-wrap: anywhere; }
+.organization-leadership { border-bottom: 1px solid var(--line); padding-bottom: 24px; margin-bottom: 24px; }
+.organization-leadership h3, .organization-groups h3 { color: var(--navy); font-size: 19px; }
+.organization-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.organization-groups section { display: flex; flex-direction: column; gap: 12px; padding-left: 16px; border-left: 3px solid var(--gold); }
+.organization-groups p { flex: 1; color: var(--muted); font-size: 15px; }
+.organization-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
+@media (max-width: 1050px) { .nav-inner a { padding-inline: 16px; } }
+@media (max-width: 700px) {
+  .announcement-list { padding-inline: 20px; }
+  .announcement-list li { grid-template-columns: 1fr; gap: 6px; padding-block: 20px; }
+  .announcement-search { padding: 20px; gap: 12px; }
+  .announcement-search > div:first-child { flex-basis: 100%; }
+  .announcement-search > div:nth-child(2) { flex: 1; }
+  .announcement-count { padding-inline: 20px; }
+  .organization-groups { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

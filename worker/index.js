@@ -1,5 +1,7 @@
 import { departments, seedPersonnel, readPersonnel, renderPersonnel, validatePerson } from './personnel.js';
 import { HttpError, currentAdmin, requireAdmin, requireSameOrigin, readJson, setup, login, logout, changePassword } from './auth.js';
+import { readContent, saveContent, uploadFile, serveFile } from './content.js';
+import { renderContent } from '../public/content-view.js';
 
 const pages = __SITE_PAGES__;
 
@@ -16,7 +18,8 @@ async function api(request, env, path) {
   const db = env.DB;
   const method = request.method;
   if (!['GET', 'POST', 'PUT'].includes(method)) throw new HttpError(405, '不支援此操作。');
-  if (method !== 'GET') requireSameOrigin(request);
+  if (method !== 'GET') requireSameOrigin(request, path !== '/api/admin/files');
+  if (path === '/api/content' && method === 'GET') return json({ entries: await readContent(db) });
 
   if (path === '/api/auth/status' && method === 'GET') {
     const account = await db.prepare('SELECT id FROM admins WHERE id = 1').first();
@@ -41,6 +44,11 @@ async function api(request, env, path) {
   }
 
   const admin = await requireAdmin(request, db);
+  if (path === '/api/admin/files' && method === 'POST') return json(await uploadFile(request, env), 201);
+  if (path === '/api/admin/content' && method === 'GET') return json({ entries: await readContent(db, true) });
+  if (path === '/api/admin/content' && method === 'POST') return json(await saveContent(request, db), 201);
+  const contentId = path.match(/^\/api\/admin\/content\/([a-zA-Z0-9-]{1,64})$/)?.[1];
+  if (contentId && method === 'PUT') return json(await saveContent(request, db, contentId));
   if (path === '/api/auth/password' && method === 'POST') {
     const cookie = await changePassword(request, db, admin, await readJson(request));
     return json({ ok: true }, 200, { 'Set-Cookie': cookie });
@@ -143,6 +151,9 @@ export default {
     try {
       if (path.startsWith('/api/')) {
         response = await api(request, env, path);
+      } else if (path.startsWith('/files/')) {
+        if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, '不支援此操作。');
+        response = await serveFile(request, env, path.slice(7));
       } else {
         if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, '不支援此操作。');
         let pagePath = path === '/' ? '/index.html' : path;
@@ -153,6 +164,7 @@ export default {
           if (pagePath !== '/admin.html') {
             await seedPersonnel(env.DB);
             html = renderPersonnel(template, await readPersonnel(env.DB));
+            if (template.includes('<!-- content:')) html = renderContent(html, await readContent(env.DB), url.searchParams);
           }
           response = new Response(request.method === 'HEAD' ? null : html, {
             headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 import { validatePerson } from '../worker/personnel.js';
 
@@ -23,8 +23,10 @@ test('administration and public pages use persisted, protected personnel records
   }));
   try {
     const db = await mf.getD1Database('DB');
-    const migration = await readFile('drizzle/0000_personnel.sql', 'utf8');
-    for (const statement of migration.split('--> statement-breakpoint')) await db.prepare(statement.trim()).run();
+    for (const file of (await readdir('drizzle')).filter(name => name.endsWith('.sql')).sort()) {
+      const migration = await readFile(`drizzle/${file}`, 'utf8');
+      for (const statement of migration.split('--> statement-breakpoint')) await db.prepare(statement.trim()).run();
+    }
     const origin = 'https://foundation.test';
     let cookie = '';
     const request = (path, method = 'GET', body, options = {}) => mf.dispatchFetch(origin + path, {
@@ -68,7 +70,7 @@ test('administration and public pages use persisted, protected personnel records
     let data = await (await request('/api/admin/people')).json();
     assert.equal(data.people.length, 19, 'retries must not duplicate people');
     let person = data.people.find(item => item.id === body.id);
-    for (const path of ['/organization.html', '/researchers.html', '/researchers']) {
+    for (const path of ['/personnel.html', '/researchers.html', '/researchers']) {
       response = await request(path);
       const html = await response.text();
       assert.equal(response.status, 200);
@@ -86,7 +88,7 @@ test('administration and public pages use persisted, protected personnel records
     assert.ok(!(await (await request('/researchers.html')).text()).includes('調整後姓名'));
     response = await request(`/api/admin/people/${person.id}`, 'PUT', { ...update, version: 2, active: false });
     assert.equal(response.status, 200);
-    assert.ok(!(await (await request('/organization.html')).text()).includes('調整後姓名'));
+    assert.ok(!(await (await request('/personnel.html')).text()).includes('調整後姓名'));
     assert.ok(!(await (await request('/api/personnel')).json()).people.some(item => item.id === person.id));
     response = await request(`/api/admin/people/${person.id}`, 'PUT', { ...update, version: 3, active: true });
     assert.equal(response.status, 200);
@@ -114,7 +116,7 @@ test('administration and public pages use persisted, protected personnel records
     response = await request('/api/admin/people/order', 'POST', orderBody);
     assert.equal(response.status, 200, await response.clone().text());
     assert.ok((await (await request('/researchers.html')).text()).includes('李亮承、吳嘉文'));
-    assert.ok((await (await request('/organization.html')).text()).includes('李亮承、吳嘉文'));
+    assert.ok((await (await request('/personnel.html')).text()).includes('李亮承、吳嘉文'));
     response = await request('/api/admin/people/order', 'POST', orderBody);
     assert.equal(response.status, 409, 'a stale ordering must not partially change the list');
     const afterOrder = (await (await request('/api/admin/people')).json()).people.filter(item => item.department === 'research');
