@@ -19,6 +19,7 @@ let newPersonId = null;
 let sorting = false;
 let personSnapshot = '';
 let contactSnapshot = '';
+let resumePersonEditor = false;
 
 function message(id, text, isError = false) {
   const element = byId(id);
@@ -50,6 +51,7 @@ async function api(path, method = 'GET', body) {
 }
 
 function showAuth(firstSetup) {
+  resumePersonEditor ||= byId('person-dialog').open;
   document.dispatchEvent(new Event('admin-auth'));
   setupRequired = firstSetup;
   byId('dashboard').hidden = true;
@@ -70,24 +72,34 @@ function showAuth(firstSetup) {
 }
 
 async function openDashboard(username) {
-  await loadPeople(true);
+  await loadPeople();
   byId('auth-panel').hidden = true;
   byId('dashboard').hidden = false;
   byId('logout').hidden = false;
   byId('account-name').textContent = username;
   byId('account-name').hidden = false;
+  if (resumePersonEditor) {
+    message('person-error', '');
+    byId('person-dialog').showModal();
+    resumePersonEditor = false;
+  }
   document.dispatchEvent(new Event('admin-ready'));
 }
 
 async function loadPeople(resetContact = false) {
   const data = await api('/api/admin/people');
   people = data.people;
-  if (resetContact || byId('contact-name').value === contactSnapshot) {
+  if (data.contact.version >= contactVersion && (resetContact || byId('contact-name').value === contactSnapshot)) {
     contactVersion = data.contact.version;
     byId('contact-name').value = data.contact.name;
     contactSnapshot = data.contact.name;
   }
+  updateContactState();
   renderPeople();
+}
+
+function updateContactState() {
+  byId('reload-contact').hidden = byId('contact-name').value === contactSnapshot;
 }
 
 function orderedPeople() {
@@ -320,8 +332,8 @@ byId('person-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (savingPerson) return;
   savingPerson = true;
-  const buttons = [...byId('person-form').querySelectorAll('button')];
-  buttons.forEach(button => { button.disabled = true; });
+  const controls = [...byId('person-form').querySelectorAll('button, input, select')];
+  controls.forEach(control => { control.disabled = true; });
   message('person-error', '');
   const body = {
     name: byId('person-name').value, department: byId('person-department').value,
@@ -339,27 +351,42 @@ byId('person-form').addEventListener('submit', async event => {
     message('person-error', error.message, true);
   } finally {
     savingPerson = false;
-    buttons.forEach(button => { button.disabled = false; });
+    controls.forEach(control => { control.disabled = false; });
   }
 });
 byId('person-dialog').addEventListener('cancel', event => { if (!mayClosePerson()) event.preventDefault(); });
 
 byId('contact-form').addEventListener('submit', async event => {
   event.preventDefault();
-  const button = event.submitter;
+  const controls = [...byId('contact-form').querySelectorAll('button, input')];
   const submittedName = byId('contact-name').value.trim();
-  button.disabled = true;
+  controls.forEach(control => { control.disabled = true; });
   message('contact-message', '');
   try {
     await api('/api/admin/contact', 'PUT', { name: submittedName, version: contactVersion });
     contactVersion++;
     if (byId('contact-name').value.trim() === submittedName) byId('contact-name').value = submittedName;
     contactSnapshot = submittedName;
+    updateContactState();
     message('contact-message', '已儲存，官網聯絡人已更新。');
   } catch (error) {
     message('contact-message', error.message, true);
   } finally {
-    button.disabled = false;
+    controls.forEach(control => { control.disabled = false; });
+  }
+});
+
+byId('contact-name').addEventListener('input', updateContactState);
+byId('reload-contact').addEventListener('click', async () => {
+  const controls = [...byId('contact-form').querySelectorAll('button, input')];
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    await loadPeople(true);
+    message('contact-message', '已載入最新聯絡人。');
+  } catch (error) {
+    message('contact-message', error.message, true);
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
   }
 });
 
@@ -399,8 +426,8 @@ for (const button of document.querySelectorAll('[data-close]')) {
 }
 
 window.addEventListener('beforeunload', event => {
-  const unsavedPerson = byId('person-dialog').open && personSnapshot !== personFormValues();
-  const unsavedContact = !byId('dashboard').hidden && contactSnapshot !== byId('contact-name').value;
+  const unsavedPerson = (byId('person-dialog').open || resumePersonEditor) && personSnapshot !== personFormValues();
+  const unsavedContact = contactSnapshot !== byId('contact-name').value;
   if (unsavedPerson || unsavedContact) {
     event.preventDefault();
     event.returnValue = '';

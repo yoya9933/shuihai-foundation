@@ -356,10 +356,15 @@
   document.addEventListener('admin-ready', () => {
     loaded = false;
     entries = [];
-    if (resumeEditor) { byId('content-dialog').showModal(); resumeEditor = false; }
+    if (resumeEditor) {
+      message('content-error', '');
+      byId('content-dialog').showModal();
+      resumeEditor = false;
+    }
+    if (section !== 'people') byId('preview-link').href = section === 'scholarship' ? 'scholarships.html' : 'announcements.html';
     if (section !== 'people') loadEntries().catch(error => message('content-message', error.message, true));
   });
   window.addEventListener('beforeunload', event => {
-    if (byId('content-dialog').open && (busy || snapshot !== JSON.stringify(values()))) { event.preventDefault(); event.returnValue = ''; }
+    if ((byId('content-dialog').open || resumeEditor) && (busy || snapshot !== JSON.stringify(values()))) { event.preventDefault(); event.returnValue = ''; }
   });
 })();
