@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#13294b">
   <title>網站管理｜水海基金會</title>
   <link rel="stylesheet" href="styles.css?v=49713792f940">
-  <link rel="stylesheet" href="admin.css?v=702764a391b4">
+  <link rel="stylesheet" href="admin.css?v=42205fe5b775">
   <script src="admin.js?v=363e6239e9e1" defer></script>
-  <script src="admin-content.js?v=72a19c0d357d" defer></script>
+  <script src="admin-content.js?v=290c8ac47720" defer></script>
 </head>
 <body class="admin-page">
   <a class="skip-link" href="#main">跳至主要內容</a>
@@ -112,8 +112,8 @@
         <div class="admin-card">
           <div class="admin-toolbar">
             <div class="search-control"><label for="content-search">搜尋內容</label><input id="content-search" type="search" placeholder="輸入標題或關鍵字"></div>
-            <div><label for="content-status-filter">發布狀態</label><select id="content-status-filter"><option value="all">全部狀態</option><option value="published">已發布／排程</option><option value="draft">草稿</option><option value="archived">已下架</option></select></div>
-            <div class="toolbar-actions"><button id="refresh-content" type="button" class="button button-secondary">重新整理</button></div>
+            <div><label for="content-status-filter">發布狀態</label><select id="content-status-filter"><option value="all">全部狀態</option><option value="published">已發布</option><option value="scheduled">排程發布</option><option value="draft">草稿</option><option value="archived">已下架</option></select></div>
+            <div class="toolbar-actions"><button id="clear-content-filters" type="button" class="button button-secondary">清除篩選</button><button id="refresh-content" type="button" class="button button-secondary">重新整理</button></div>
           </div>
           <p id="content-count" class="content-count" role="status"></p>
           <div id="content-list" class="content-list"></div>
@@ -127,7 +127,7 @@
       <div class="dialog-heading"><h2 id="content-dialog-title">編輯內容</h2><button type="button" class="dialog-close" id="close-content">關閉</button></div>
       <label for="content-title">標題</label><input id="content-title" required maxlength="160">
       <div class="form-grid">
-        <div><label for="content-status">發布狀態</label><select id="content-status"><option value="draft">草稿</option><option value="published">發布到官網</option><option value="archived">下架</option></select></div>
+        <div><label for="content-status">發布狀態</label><select id="content-status" aria-describedby="content-publication-help"><option value="draft">草稿</option><option value="published">發布到官網</option><option value="archived">下架</option></select><p id="content-publication-help" class="field-help"></p></div>
         <div><label for="content-order">顯示順序</label><input id="content-order" type="number" min="0" max="9999" required><p class="field-help">數字越小越前面，公告同序號依日期由新到舊。</p></div>
       </div>
       <div id="announcement-fields">
@@ -135,26 +135,47 @@
         <label for="content-body">公告內容</label><textarea id="content-body" rows="10" maxlength="20000"></textarea>
       </div>
       <div id="scholarship-fields">
+        <details class="editor-section" open>
+        <summary>申請資格與獎勵</summary>
+        <div class="editor-section-body">
         <label for="scholarship-subtitle">副標題</label><input id="scholarship-subtitle" maxlength="3000">
         <label for="scholarship-summary">首頁摘要</label><textarea id="scholarship-summary" rows="3" maxlength="3000"></textarea>
         <fieldset class="level-options"><legend>申請對象</legend><label><input type="checkbox" name="level" value="bachelor">大學部</label><label><input type="checkbox" name="level" value="master">碩士班</label><label><input type="checkbox" name="level" value="doctor">博士班</label></fieldset>
         <label for="scholarship-eligibility">申請資格，每行一項</label><textarea id="scholarship-eligibility" rows="4"></textarea>
         <fieldset class="award-editor"><legend>獎勵金額與名額</legend><div id="award-rows"></div><button type="button" id="add-award" class="button button-secondary">新增一組金額與名額</button></fieldset>
+        </div>
+        </details>
+        <details class="editor-section">
+        <summary>申請時間與文件</summary>
+        <div class="editor-section-body">
         <label for="scholarship-documents">應繳文件，每行一項</label><textarea id="scholarship-documents" rows="3"></textarea>
         <label for="scholarship-notes">補充說明，每行一項</label><textarea id="scholarship-notes" rows="3"></textarea>
         <div class="form-grid"><div><label for="scholarship-applicationStart">申請開始日期</label><input id="scholarship-applicationStart" type="date"></div><div><label for="scholarship-applicationEnd">申請截止日期</label><input id="scholarship-applicationEnd" type="date"></div></div>
         <p class="field-help">有當年度申請期間時填寫，官網會顯示受理狀態。</p>
         <label for="scholarship-applicationInstructions">申請期間與送件方式</label><textarea id="scholarship-applicationInstructions" rows="4" maxlength="3000"></textarea>
         <label for="scholarship-applicationUrl">申請表連結</label><input id="scholarship-applicationUrl" type="url" placeholder="https://" maxlength="1000">
+        </div>
+        </details>
+        <details class="editor-section">
+        <summary>審查與辦法版本</summary>
+        <div class="editor-section-body">
         <label for="scholarship-review">審查方式</label><textarea id="scholarship-review" rows="2" maxlength="3000"></textarea>
         <label for="scholarship-ceremony">頒獎說明</label><textarea id="scholarship-ceremony" rows="2" maxlength="3000"></textarea>
         <div class="form-grid"><div><label for="scholarship-revision">辦法版本日期</label><input id="scholarship-revision" type="date"></div><div><label for="scholarship-revisionLabel">版本說明</label><input id="scholarship-revisionLabel" maxlength="3000"></div></div>
+        </div>
+        </details>
       </div>
       <fieldset class="attachment-editor"><legend>附件</legend><div id="attachment-list"></div><label for="content-files">上傳附件</label><input id="content-files" type="file" accept=".pdf,.doc,.docx" multiple><p class="field-help">每份上限 10 MB，最多 10 份。支援 PDF、DOC、DOCX，儲存後隨內容一起發布。</p></fieldset>
       <p id="content-error" class="form-error" role="alert" hidden></p>
       <div id="discard-content" class="discard-prompt" hidden><p>這筆內容尚有未儲存的變更。</p><button id="keep-content" type="button" class="button button-secondary">繼續編輯</button><button id="confirm-discard" type="button" class="button button-secondary">捨棄變更並關閉</button></div>
-      <div class="dialog-actions content-save-actions"><span id="content-save-state" role="status"></span><button type="button" id="cancel-content" class="button button-secondary">取消</button><button type="submit" id="save-content" class="button button-primary">儲存內容</button></div>
+      <div class="dialog-actions content-save-actions"><span id="content-save-state" role="status"></span><button type="button" id="preview-content" class="button button-secondary">預覽內容</button><button type="button" id="cancel-content" class="button button-secondary">取消</button><button type="submit" id="save-content" class="button button-primary">儲存內容</button></div>
     </form>
+  </dialog>
+
+  <dialog id="content-preview-dialog" aria-labelledby="content-preview-heading">
+    <div class="dialog-heading"><h2 id="content-preview-heading">內容預覽</h2><button type="button" class="button button-secondary" id="close-content-preview">返回編輯</button></div>
+    <p id="content-preview-status" class="field-help"></p>
+    <div id="content-preview-body"></div>
   </dialog>
 
   <dialog id="person-dialog" aria-labelledby="person-dialog-title">

@@ -1,4 +1,4 @@
-import { scholarshipRows, scholarshipDetails } from './content-view.js?v=223b0b096d50';
+import { scholarshipRows, scholarshipDetails } from './content-view.js?v=980aefa5a6e4';
 
 const list = document.querySelector('#notice-list');
 const search = document.querySelector('#notice-search');

@@ -2,7 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { scholarshipDetails } from '../public/content-view.js';
+import { scholarshipDetails, announcementDetails } from '../public/content-view.js';
+
+test('content previews support partial drafts and escape editable text and links', () => {
+  const draft = { title: '<script>preview</script>', subtitle: '', summary: '', revisionLabel: '',
+    eligibility: [], awards: [], notes: [], documents: [], attachments: [], applicationStart: '',
+    applicationEnd: '', applicationInstructions: '', applicationUrl: '', review: '', ceremony: '' };
+  const html = scholarshipDetails(draft, 'preview-title');
+  assert.ok(html.includes('id="preview-title"'));
+  assert.ok(html.includes('&lt;script&gt;preview&lt;/script&gt;'));
+  assert.ok(!html.includes('<h3>'));
+  assert.ok(!html.includes('<ul></ul>'));
+  assert.ok(!html.includes(' · 水海基金會'));
+  for (const url of ['javascript:alert(1)', 'data:text/html,unsafe', 'https://user:password@example.com', 'incomplete']) {
+    assert.ok(!scholarshipDetails({ ...draft, applicationUrl: url }).includes('取得申請表'));
+  }
+  assert.ok(scholarshipDetails({ ...draft, applicationUrl: 'https://example.com/form?a=1&b=2' }).includes('https://example.com/form?a=1&amp;b=2'));
+  const announcement = announcementDetails({ title: '預覽 <b>標題</b>', category: '獎學金', publication_date: '2099-01-01', body: '第一段\n第二行\n\n另一段 <img src=x onerror=alert(1)>', attachments: [] }, 'preview-title');
+  assert.ok(announcement.includes('id="preview-title"'));
+  assert.ok(announcement.includes('第一段<br>第二行</p><p>另一段 &lt;img'));
+  assert.ok(!announcement.includes('<img'));
+});
 
 test('content management persists scholarships, announcements and original attachments', async () => {
   const mf = new Miniflare(convertV4MiniflareOptions({

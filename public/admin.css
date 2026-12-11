@@ -7,7 +7,24 @@
 .content-row h2 { font-size: 19px; margin-bottom: 10px; overflow-wrap: anywhere; }
 .content-row .row-actions { margin-top: 18px; }
 .content-row .button { font-size: 14px; min-height: 40px; padding: 8px 16px; }
+.content-row .row-actions { align-items: center; }
+.content-row .content-updated { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.content-row .status-label.scheduled { color: #725016; background: #fff5dc; }
 .admin-page #content-dialog { width: min(900px, calc(100% - 24px)); }
+.admin-page .editor-section { margin-top: 20px; border: 1px solid var(--line); border-radius: 4px; }
+.editor-section > summary { padding: 16px 18px; color: var(--navy); font-size: 17px; font-weight: 700; cursor: pointer; }
+.editor-section > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); margin-right: 4px; flex-shrink: 0; }
+.editor-section[open] > summary::after { transform: rotate(225deg); }
+.editor-section[open] > summary { border-bottom: 1px solid var(--line); background: #f5f7fa; }
+.editor-section-body { padding: 0 18px 20px; }
+.editor-section-body .field-help { padding-bottom: 0; }
+.admin-page #content-preview-dialog { width: min(900px, calc(100% - 24px)); }
+#content-preview-dialog > .dialog-heading { position: sticky; top: -30px; padding: 16px 0; margin-top: -16px; background: white; z-index: 1; }
+#close-content-preview { flex-shrink: 0; }
+#content-preview-status { margin-bottom: 24px; }
+#content-preview-body { overflow-wrap: anywhere; }
+#content-preview-body > h2 { color: var(--navy); font: 700 28px/1.5 var(--serif); margin-block: 12px; }
+#content-preview-body .panel { margin-bottom: 0; }
 .admin-page fieldset { border: 1px solid var(--line); padding: 18px; margin: 24px 0; border-radius: 4px; min-width: 0; }
 .admin-page legend { font-weight: 700; padding-inline: 6px; }
 .level-options { display: flex; flex-wrap: wrap; gap: 20px; }
@@ -27,6 +44,10 @@
   .content-save-actions { bottom: -22px; margin-inline: -22px; margin-bottom: -22px; padding: 16px 22px; flex-wrap: wrap; }
   #content-save-state { flex-basis: 100%; }
   #content-save-state:empty { display: none; }
+  #content-preview-dialog > .dialog-heading { top: -22px; gap: 12px; }
+  #content-preview-heading { font-size: 20px; }
+  .content-save-actions #preview-content { flex-basis: 100%; }
+  .editor-section-body { padding-inline: 14px; }
 }
 @media (max-width: 600px) {
   .award-edit-row { grid-template-columns: 1fr; }

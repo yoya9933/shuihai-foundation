@@ -26,17 +26,26 @@ export function scholarshipRows(items) {
   </tr>`).join('');
 }
 
-export function scholarshipDetails(item) {
-  return `<span class="category">${e(item.subtitle)}</span><h2 id="dialog-title">${e(item.title)}</h2>
-    <p class="detail-meta">${e(item.revisionLabel)} · 水海基金會</p><div class="detail-body">
-    <p>${e(item.summary)}</p><h3>申請資格</h3>${bullets(item.eligibility)}
-    <h3>獎學金金額與名額</h3><div class="table-scroll"><table><thead><tr><th>申請對象</th><th>獎勵金額</th><th>名額</th></tr></thead>
-    <tbody>${item.awards.map(award => `<tr><td>${e(award.group)}</td><td>${e(award.amount)}</td><td>${e(award.places)}</td></tr>`).join('')}</tbody></table></div>
-    ${bullets(item.notes)}<h3>應繳文件</h3>${bullets(item.documents)}
-    <h3>申請期間與方式</h3>${item.applicationStart ? `<p class="application-period">${e(applicationPeriod(item))}</p>` : ''}
-    ${paragraphs(item.applicationInstructions)}${item.applicationUrl ? `<p><a href="${e(item.applicationUrl)}" target="_blank" rel="noopener">取得申請表</a></p>` : ''}
-    <h3>審查與頒獎</h3>${paragraphs(item.review)}${paragraphs(item.ceremony)}
+export function scholarshipDetails(item, titleId = 'dialog-title') {
+  let applicationUrl = '';
+  try {
+    const url = new URL(item.applicationUrl);
+    if (url.protocol === 'https:' && !url.username && !url.password) applicationUrl = url.href;
+  } catch { /* An incomplete draft may not contain a usable application URL. */ }
+  return `${item.subtitle ? `<span class="category">${e(item.subtitle)}</span>` : ''}<h2 id="${e(titleId)}">${e(item.title)}</h2>
+    <p class="detail-meta">${e([item.revisionLabel, '水海基金會'].filter(Boolean).join(' · '))}</p><div class="detail-body">
+    ${item.summary ? `<p>${e(item.summary)}</p>` : ''}${item.eligibility.length ? `<h3>申請資格</h3>${bullets(item.eligibility)}` : ''}
+    ${item.awards.length ? `<h3>獎學金金額與名額</h3><div class="table-scroll"><table><thead><tr><th>申請對象</th><th>獎勵金額</th><th>名額</th></tr></thead>
+    <tbody>${item.awards.map(award => `<tr><td>${e(award.group)}</td><td>${e(award.amount)}</td><td>${e(award.places)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${item.notes.length ? bullets(item.notes) : ''}${item.documents.length ? `<h3>應繳文件</h3>${bullets(item.documents)}` : ''}
+    ${item.applicationStart || item.applicationInstructions || applicationUrl ? '<h3>申請期間與方式</h3>' : ''}${item.applicationStart && item.applicationEnd ? `<p class="application-period">${e(applicationPeriod(item))}</p>` : ''}
+    ${item.applicationInstructions ? paragraphs(item.applicationInstructions) : ''}${applicationUrl ? `<p><a href="${e(applicationUrl)}" target="_blank" rel="noopener">取得申請表</a></p>` : ''}
+    ${item.review || item.ceremony ? `<h3>審查與頒獎</h3>${item.review ? paragraphs(item.review) : ''}${item.ceremony ? paragraphs(item.ceremony) : ''}` : ''}
     ${item.attachments.length ? `<h3>相關下載</h3>${attachmentLinks(item.attachments)}` : ''}</div>`;
+}
+
+export function announcementDetails(item, titleId = 'announcement-title') {
+  return `<article class="panel announcement" id="${e(item.id)}"><h2 class="panel-heading" id="${e(titleId)}">${e(item.title)}</h2><div class="panel-body"><p class="detail-meta"><time datetime="${e(item.publication_date)}">${e(item.publication_date)}</time> · ${e(item.category)}</p><div class="announcement-body">${paragraphs(item.body)}</div>${item.attachments.length ? `<h3 class="subheading">相關附件</h3>${attachmentLinks(item.attachments)}` : ''}</div></article>`;
 }
 
 function announcementOverview(items) {
@@ -50,7 +59,7 @@ function announcementsPage(items, params) {
     const item = items.find(entry => entry.id === id);
     const back = '<p class="announcement-back"><a href="announcements.html">返回公告列表</a></p>';
     if (!item) return `${back}<section class="panel"><div class="panel-body">此公告目前無法瀏覽。</div></section>`;
-    return `${back}<article class="panel announcement" id="${e(item.id)}"><h2 class="panel-heading">${e(item.title)}</h2><div class="panel-body"><p class="detail-meta"><time datetime="${e(item.publication_date)}">${e(item.publication_date)}</time> · ${e(item.category)}</p><div class="announcement-body">${paragraphs(item.body)}</div>${item.attachments.length ? `<h3 class="subheading">相關附件</h3>${attachmentLinks(item.attachments)}` : ''}</div></article>`;
+    return back + announcementDetails(item);
   }
   const query = (params.get('q') || '').slice(0, 200).trim();
   const category = params.get('category') || '';

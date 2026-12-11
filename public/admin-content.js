@@ -2,7 +2,7 @@
   const fieldNames = ['subtitle', 'summary', 'revision', 'revisionLabel', 'review', 'ceremony', 'applicationStart', 'applicationEnd', 'applicationInstructions', 'applicationUrl'];
   const listFields = ['eligibility', 'documents', 'notes'];
   const labels = { scholarship: '獎學金', announcement: '公告' };
-  const statuses = { draft: '草稿', published: '已發布', archived: '已下架' };
+  const statuses = { draft: '草稿', published: '已發布', scheduled: '排程發布', archived: '已下架' };
   let section = 'people';
   let entries = [];
   let editing = null;
@@ -12,6 +12,8 @@
   let loaded = false;
   let resumeEditor = false;
   const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+  const publicationStatus = item => item.status === 'published' && item.publication_date > today() ? 'scheduled' : item.status;
+  const updateTime = new Intl.DateTimeFormat('zh-TW', { timeZone: 'Asia/Taipei', dateStyle: 'short', timeStyle: 'short', hour12: false });
 
   function button(label, callback, className = 'button button-secondary') {
     const node = document.createElement('button');
@@ -32,7 +34,7 @@
   function renderEntries() {
     const query = byId('content-search').value.trim().toLocaleLowerCase();
     const status = byId('content-status-filter').value;
-    const visible = entries.filter(item => item.kind === section && (status === 'all' || item.status === status)
+    const visible = entries.filter(item => item.kind === section && (status === 'all' || publicationStatus(item) === status)
       && [item.title, item.summary, item.body, item.category].join(' ').toLocaleLowerCase().includes(query));
     byId('content-count').textContent = loaded ? `共 ${visible.length} 筆` : '正在載入…';
     byId('content-list').replaceChildren();
@@ -48,15 +50,16 @@
       const heading = document.createElement('h2');
       heading.textContent = item.title;
       const badge = document.createElement('span');
-      badge.className = `status-label ${item.status === 'published' ? '' : 'inactive'}`;
-      badge.textContent = item.status === 'published' && item.publication_date > today() ? '排程發布' : statuses[item.status];
+      const state = publicationStatus(item);
+      badge.className = `status-label ${state === 'published' ? '' : state === 'scheduled' ? 'scheduled' : 'inactive'}`;
+      badge.textContent = statuses[state];
       const details = document.createElement('p');
       details.className = 'field-help';
       details.textContent = [item.category, item.publication_date, `順序 ${item.sort_order}`, `附件 ${item.attachments.length} 份`].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'row-actions';
       actions.append(button('編輯', () => openEditor(item), 'button button-primary'));
-      actions.append(button(item.status === 'published' ? '下架' : '發布', event => changeStatus(item, event.currentTarget)));
+      actions.append(button(state === 'scheduled' ? '取消排程' : item.status === 'published' ? '下架' : '發布', event => changeStatus(item, event.currentTarget)));
       if (item.status === 'published' && (!item.publication_date || item.publication_date <= today())) {
         const link = document.createElement('a');
         link.className = 'button button-secondary';
@@ -66,7 +69,10 @@
         link.rel = 'noopener';
         actions.append(link);
       }
-      row.append(heading, badge, details, actions);
+      const updated = document.createElement('p');
+      updated.className = 'content-updated';
+      updated.textContent = `最後更新 ${updateTime.format(new Date(item.updated_at))}`;
+      row.append(heading, badge, details, updated, actions);
       byId('content-list').append(row);
     }
   }
@@ -76,7 +82,7 @@
     message('content-message', '');
     try {
       await api(`/api/admin/content/${item.id}`, 'PUT', { ...item, status: item.status === 'published' ? 'archived' : 'published' });
-      message('content-message', item.status === 'published' ? '內容已下架。' : item.publication_date > today() ? '已設定排程發布。' : '內容已發布，官網已更新。');
+      message('content-message', publicationStatus(item) === 'scheduled' ? '排程已取消，內容已下架。' : item.status === 'published' ? '內容已下架。' : item.publication_date > today() ? '已設定排程發布。' : '內容已發布，官網已更新。');
       try { await loadEntries(); } catch { message('content-message', '已儲存，請重新整理以載入最新內容。', true); }
     } catch (error) {
       message('content-message', error.message, true);
@@ -140,6 +146,7 @@
   function openEditor(item) {
     editing = item ? { ...item } : { id: crypto.randomUUID(), kind: section };
     byId('content-form').reset();
+    for (const [index, detail] of [...byId('scholarship-fields').querySelectorAll('details')].entries()) detail.open = index === 0;
     byId('content-dialog-title').textContent = `${item ? '編輯' : '新增'}${labels[section]}`;
     byId('content-title').value = item?.title || '';
     byId('content-status').value = item?.status || 'draft';
@@ -190,11 +197,62 @@
     return '儲存並發布';
   }
 
+  function publicationDescription() {
+    if (byId('content-status').value === 'draft') return '草稿保留於管理後台，可隨時繼續編輯。';
+    if (byId('content-status').value === 'archived') return '儲存後，這筆內容會從官網下架。';
+    if (editing?.kind === 'announcement' && byId('content-date').value > today()) return `將於 ${byId('content-date').value} 臺灣時間零時發布。`;
+    return '儲存後立即更新官網。';
+  }
+
   function updateSaveState() {
     if (!editing || busy) return;
+    const publishing = byId('content-status').value === 'published';
+    byId('content-category').required = editing.kind === 'announcement';
+    byId('content-date').required = editing.kind === 'announcement';
+    byId('content-body').required = editing.kind === 'announcement' && publishing;
+    for (const input of byId('award-rows').querySelectorAll('input')) input.required = publishing;
+    const level = document.querySelector('[name="level"]');
+    level.setCustomValidity(editing.kind === 'scholarship' && publishing && !document.querySelector('[name="level"]:checked') ? '請選擇申請對象。' : '');
+    const start = byId('scholarship-applicationStart');
+    const end = byId('scholarship-applicationEnd');
+    start.required = Boolean(end.value);
+    end.required = Boolean(start.value);
+    end.min = start.value;
     byId('save-content').textContent = saveLabel();
+    byId('content-publication-help').textContent = publicationDescription();
     byId('content-save-state').textContent = snapshot === JSON.stringify(values()) ? '' : '有未儲存的變更';
   }
+
+  byId('preview-content').addEventListener('click', async () => {
+    const control = byId('preview-content');
+    const entry = editing;
+    control.disabled = true;
+    message('content-error', '');
+    try {
+      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=980aefa5a6e4');
+      if (!byId('content-dialog').open || entry !== editing) return;
+      const item = values();
+      item.title = item.title.trim() || '尚未填寫標題';
+      byId('content-preview-body').innerHTML = item.kind === 'scholarship'
+        ? scholarshipDetails(item, 'preview-title') : announcementDetails(item, 'preview-title');
+      for (const link of byId('content-preview-body').querySelectorAll('a')) {
+        link.target = '_blank';
+        link.rel = 'noopener';
+      }
+      byId('content-preview-status').textContent = publicationDescription();
+      byId('content-preview-dialog').showModal();
+      byId('content-preview-dialog').scrollTop = 0;
+    } catch {
+      message('content-error', '預覽載入失敗，請確認網路後再試。', true);
+      byId('content-error').scrollIntoView({ block: 'nearest' });
+    } finally { control.disabled = false; }
+  });
+  byId('close-content-preview').addEventListener('click', () => byId('content-preview-dialog').close());
+  byId('content-preview-dialog').addEventListener('close', () => byId('content-preview-body').replaceChildren());
+  byId('content-form').addEventListener('invalid', event => {
+    const detail = event.target.closest('details');
+    if (detail) detail.open = true;
+  }, true);
 
   byId('content-files').addEventListener('change', async () => {
     const files = [...byId('content-files').files];
@@ -231,6 +289,12 @@
     event.preventDefault();
     if (busy) return;
     const body = values();
+    if (body.kind === 'scholarship' && body.status === 'published' && !body.awards.length) {
+      addAward();
+      updateSaveState();
+      byId('content-form').reportValidity();
+      return;
+    }
     setBusy(true);
     message('content-error', '');
     try {
@@ -271,6 +335,12 @@
   byId('content-form').addEventListener('change', updateSaveState);
   byId('content-search').addEventListener('input', renderEntries);
   byId('content-status-filter').addEventListener('change', renderEntries);
+  byId('clear-content-filters').addEventListener('click', () => {
+    byId('content-search').value = '';
+    byId('content-status-filter').value = 'all';
+    renderEntries();
+    byId('content-search').focus();
+  });
   byId('refresh-content').addEventListener('click', async event => {
     event.currentTarget.disabled = true;
     try { await loadEntries(); message('content-message', '已載入最新內容。'); }
