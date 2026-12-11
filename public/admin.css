@@ -36,6 +36,14 @@
 .attachment-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .attachment-row a { overflow-wrap: anywhere; min-width: 0; }
 .attachment-row button { flex-shrink: 0; font-size: 14px; }
+#upload-message { white-space: pre-line; overflow-wrap: anywhere; }
+#pending-files { margin-top: 18px; }
+#pending-files h3 { font-size: 16px; }
+#pending-file-list { padding: 0; list-style: none; }
+#pending-file-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+#pending-file-list span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+#pending-file-list button { font-size: 14px; }
+#retry-files { margin-top: 12px; }
 .discard-prompt { padding: 18px; border: 1px solid #b18d53; background: #fffaef; margin-top: 18px; }
 .discard-prompt p { margin-bottom: 12px; }
 .content-save-actions { position: sticky; bottom: -30px; margin: 26px -30px -30px; padding: 18px 30px; background: white; z-index: 1; align-items: center; }

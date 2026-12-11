@@ -7,6 +7,7 @@
   let entries = [];
   let editing = null;
   let attachments = [];
+  let pendingFiles = [];
   let snapshot = '';
   let busy = false;
   let loaded = false;
@@ -122,6 +123,23 @@
     });
   }
 
+  function renderPendingFiles() {
+    byId('pending-file-list').replaceChildren();
+    for (const [index, file] of pendingFiles.entries()) {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = file.name;
+      row.append(name, button('移除待上傳檔案', () => {
+        pendingFiles.splice(index, 1);
+        renderPendingFiles();
+        message('upload-message', '');
+        updateSaveState();
+      }));
+      byId('pending-file-list').append(row);
+    }
+    byId('pending-files').hidden = !pendingFiles.length;
+  }
+
   function values() {
     const data = {
       id: editing.id, kind: editing.kind, version: editing.version,
@@ -164,9 +182,12 @@
       for (const control of byId(`${kind}-fields`).querySelectorAll('input, textarea, button')) control.disabled = section !== kind;
     }
     attachments = (item?.attachments || []).map(file => ({ ...file }));
+    pendingFiles = [];
     renderAttachments();
+    renderPendingFiles();
     byId('discard-content').hidden = true;
     message('content-error', '');
+    message('upload-message', '');
     snapshot = JSON.stringify(values());
     updateSaveState();
     byId('content-dialog').showModal();
@@ -175,7 +196,7 @@
 
   function closeEditor() {
     if (busy) return;
-    if (snapshot !== JSON.stringify(values())) {
+    if (pendingFiles.length || snapshot !== JSON.stringify(values())) {
       byId('discard-content').hidden = false;
       byId('keep-content').focus();
     } else byId('content-dialog').close();
@@ -219,8 +240,11 @@
     end.required = Boolean(start.value);
     end.min = start.value;
     byId('save-content').textContent = saveLabel();
+    byId('save-content').disabled = pendingFiles.length > 0;
+    byId('content-files').disabled = pendingFiles.length > 0;
     byId('content-publication-help').textContent = publicationDescription();
-    byId('content-save-state').textContent = snapshot === JSON.stringify(values()) ? '' : '有未儲存的變更';
+    byId('content-save-state').textContent = pendingFiles.length ? `尚有 ${pendingFiles.length} 份附件待上傳`
+      : snapshot === JSON.stringify(values()) ? '' : '有未儲存的變更';
   }
 
   byId('preview-content').addEventListener('click', async () => {
@@ -254,40 +278,73 @@
     if (detail) detail.open = true;
   }, true);
 
-  byId('content-files').addEventListener('change', async () => {
+  byId('content-files').addEventListener('change', () => {
     const files = [...byId('content-files').files];
+    byId('content-files').value = '';
+    if (busy || pendingFiles.length) return;
     if (!files.length) return;
-    message('content-error', '');
-    if (attachments.length + files.length > 10 || files.some(file => file.size > 10 * 1024 * 1024)) {
-      message('content-error', '每筆最多 10 份附件，每份上限 10 MB。', true);
-      byId('content-files').value = '';
+    if (attachments.length + files.length > 10) {
+      message('upload-message', `已選擇 ${files.length} 份檔案，目前還可新增 ${10 - attachments.length} 份附件。`, true);
       return;
     }
+    const errors = [];
+    for (const file of files) {
+      if (!/\.(pdf|docx?)$/i.test(file.name)) errors.push(`「${file.name}」須為 PDF、DOC 或 DOCX 檔案。`);
+      if (file.name.length > 180 || /[\x00-\x1f/\\]/.test(file.name)) errors.push(`「${file.name}」的檔名須在 180 字以內，並移除特殊控制字元。`);
+      if (!file.size || file.size > 10 * 1024 * 1024) errors.push(`「${file.name}」須有檔案內容，且大小在 10 MB 以內。`);
+    }
+    if (errors.length) {
+      message('upload-message', errors.join('\n'), true);
+      return;
+    }
+    pendingFiles = files;
+    renderPendingFiles();
+    uploadPendingFiles();
+  });
+
+  async function uploadPendingFiles() {
+    if (busy || !pendingFiles.length) return;
+    const total = pendingFiles.length;
+    let completed = 0;
     setBusy(true);
     byId('save-content').textContent = '正在上傳附件…';
     try {
-      for (const file of files) {
-        const response = await fetch('/api/admin/files', {
-          method: 'POST', credentials: 'same-origin',
-          headers: { 'X-Requested-With': 'ShuihaiAdmin', 'X-File-Name': encodeURIComponent(file.name), 'Content-Type': 'application/octet-stream' }, body: file,
-        });
-        const result = await response.json();
+      while (pendingFiles.length) {
+        const file = pendingFiles[0];
+        message('upload-message', `正在上傳第 ${completed + 1}／${total} 份「${file.name}」`);
+        let response;
+        try {
+          response = await fetch('/api/admin/files', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'ShuihaiAdmin', 'X-File-Name': encodeURIComponent(file.name), 'Content-Type': 'application/octet-stream' }, body: file,
+          });
+        } catch { throw new Error('連線中斷，請確認網路後重試。'); }
+        const result = await response.json().catch(() => ({}));
         if (response.status === 401) {
           showAuth(false);
-          message('auth-error', '登入已逾時，請重新登入後繼續編輯。', true);
+          message('auth-error', '登入已逾時，請重新登入後繼續編輯及上傳附件。', true);
         }
-        if (!response.ok) throw new Error(result.error || '上傳失敗，請重新選擇檔案。');
+        if (!response.ok) throw new Error(result.error || '上傳失敗，請稍後重試。');
+        if (typeof result.name !== 'string' || typeof result.url !== 'string') throw new Error('上傳結果讀取失敗，請重試。');
         attachments.push({ name: result.name, url: result.url });
+        pendingFiles.shift();
+        completed++;
         renderAttachments();
+        renderPendingFiles();
         setBusy(true);
+        byId('save-content').textContent = '正在上傳附件…';
       }
-    } catch (error) { message('content-error', error.message, true); }
-    finally { byId('content-files').value = ''; setBusy(false); }
-  });
+      message('upload-message', `本次已上傳 ${completed} 份附件，儲存內容後生效。`);
+    } catch (error) {
+      message('upload-message', `「${pendingFiles[0].name}」上傳未完成。${error.message} 本次已完成 ${completed} 份，尚有 ${pendingFiles.length} 份待上傳。`, true);
+    } finally { setBusy(false); }
+  }
+
+  byId('retry-files').addEventListener('click', uploadPendingFiles);
 
   byId('content-form').addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || pendingFiles.length) return;
     const body = values();
     if (body.kind === 'scholarship' && body.status === 'published' && !body.awards.length) {
       addAward();
@@ -351,13 +408,17 @@
   byId('cancel-content').addEventListener('click', closeEditor);
   byId('content-dialog').addEventListener('cancel', event => { event.preventDefault(); closeEditor(); });
   byId('keep-content').addEventListener('click', () => { byId('discard-content').hidden = true; });
-  byId('confirm-discard').addEventListener('click', () => byId('content-dialog').close());
+  byId('confirm-discard').addEventListener('click', () => {
+    pendingFiles = [];
+    byId('content-dialog').close();
+  });
   document.addEventListener('admin-auth', () => { resumeEditor ||= byId('content-dialog').open; });
   document.addEventListener('admin-ready', () => {
     loaded = false;
     entries = [];
     if (resumeEditor) {
       message('content-error', '');
+      if (pendingFiles.length) message('upload-message', `已重新登入，尚有 ${pendingFiles.length} 份附件待上傳。請按「重試待上傳附件」繼續。`);
       byId('content-dialog').showModal();
       resumeEditor = false;
     }
@@ -365,6 +426,6 @@
     if (section !== 'people') loadEntries().catch(error => message('content-message', error.message, true));
   });
   window.addEventListener('beforeunload', event => {
-    if ((byId('content-dialog').open || resumeEditor) && (busy || snapshot !== JSON.stringify(values()))) { event.preventDefault(); event.returnValue = ''; }
+    if ((byId('content-dialog').open || resumeEditor) && (busy || pendingFiles.length || snapshot !== JSON.stringify(values()))) { event.preventDefault(); event.returnValue = ''; }
   });
 })();

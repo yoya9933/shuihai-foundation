@@ -7,9 +7,9 @@
   <meta name="theme-color" content="#13294b">
   <title>網站管理｜水海基金會</title>
   <link rel="stylesheet" href="styles.css?v=49713792f940">
-  <link rel="stylesheet" href="admin.css?v=42205fe5b775">
+  <link rel="stylesheet" href="admin.css?v=fb3d3b87870c">
   <script src="admin.js?v=1f8bcf97a7b1" defer></script>
-  <script src="admin-content.js?v=79cae35c5a19" defer></script>
+  <script src="admin-content.js?v=448dc2130635" defer></script>
 </head>
 <body class="admin-page">
   <a class="skip-link" href="#main">跳至主要內容</a>
@@ -166,7 +166,20 @@
         </div>
         </details>
       </div>
-      <fieldset class="attachment-editor"><legend>附件</legend><div id="attachment-list"></div><label for="content-files">上傳附件</label><input id="content-files" type="file" accept=".pdf,.doc,.docx" multiple><p class="field-help">每份上限 10 MB，最多 10 份。支援 PDF、DOC、DOCX，儲存後隨內容一起發布。</p></fieldset>
+      <fieldset class="attachment-editor">
+        <legend>附件</legend>
+        <div id="attachment-list"></div>
+        <label for="content-files">上傳附件</label>
+        <input id="content-files" type="file" accept=".pdf,.doc,.docx" multiple aria-describedby="attachment-help">
+        <p id="attachment-help" class="field-help">每份上限 10 MB，最多 10 份。支援 PDF、DOC、DOCX，儲存後隨內容一起發布。</p>
+        <p id="upload-message" class="form-message" role="status" hidden></p>
+        <div id="pending-files" hidden>
+          <h3>待上傳附件</h3>
+          <ul id="pending-file-list"></ul>
+          <p class="field-help">請完成上傳，或移除待上傳檔案後儲存內容。</p>
+          <button id="retry-files" type="button" class="button button-secondary">重試待上傳附件</button>
+        </div>
+      </fieldset>
       <p id="content-error" class="form-error" role="alert" hidden></p>
       <div id="discard-content" class="discard-prompt" hidden><p>這筆內容尚有未儲存的變更。</p><button id="keep-content" type="button" class="button button-secondary">繼續編輯</button><button id="confirm-discard" type="button" class="button button-secondary">捨棄變更並關閉</button></div>
       <div class="dialog-actions content-save-actions"><span id="content-save-state" role="status"></span><button type="button" id="preview-content" class="button button-secondary">預覽內容</button><button type="button" id="cancel-content" class="button button-secondary">取消</button><button type="submit" id="save-content" class="button button-primary">儲存內容</button></div>
