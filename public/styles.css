@@ -297,7 +297,17 @@ body:has(dialog[open]) { overflow: hidden; }
   .charter-summary > div, .contact-details > div { grid-template-columns: 1fr; gap: 6px; }
   .phone-extension { display: block; margin-left: 0; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@keyframes page-enter {
+  from { opacity: .3; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  body[data-page] > main { animation: page-enter 280ms cubic-bezier(.22, .75, .25, 1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nav-inner a { transition: none; }
+}
 @media print {
   body { background: white; }
   .site-header, .sidebar, .site-footer, .notice-toolbar { display: none; }
@@ -348,4 +358,3 @@ body:has(dialog[open]) { overflow: hidden; }
   .announcement-count { padding-inline: 20px; }
   .organization-groups { grid-template-columns: 1fr; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

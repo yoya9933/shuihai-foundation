@@ -371,12 +371,20 @@
   byId('management-nav').addEventListener('click', async event => {
     const target = event.target.closest('[data-section]');
     if (!target) return;
+    const switching = section !== target.dataset.section;
     section = target.dataset.section;
     for (const control of byId('management-nav').querySelectorAll('button')) control.setAttribute('aria-pressed', String(control === target));
     byId('personnel-panel').hidden = section !== 'people';
     byId('personnel-sidebar').hidden = section !== 'people';
     byId('content-panel').hidden = section === 'people';
     byId('preview-link').href = section === 'people' ? 'personnel.html' : section === 'scholarship' ? 'scholarships.html' : 'announcements.html';
+    if (switching && matchMedia('screen and (prefers-reduced-motion: no-preference)').matches) {
+      const panel = byId(section === 'people' ? 'personnel-panel' : 'content-panel');
+      panel.animate?.([
+        { opacity: 0.3, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'translateY(0)' },
+      ], { duration: 220, easing: 'ease-out' });
+    }
     if (section === 'people') return;
     byId('content-heading').textContent = `${labels[section]}管理`;
     byId('add-content').textContent = `新增${labels[section]}`;
