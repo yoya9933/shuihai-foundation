@@ -368,23 +368,13 @@
     finally { setBusy(false); }
   });
 
-  byId('management-nav').addEventListener('click', async event => {
-    const target = event.target.closest('[data-section]');
-    if (!target) return;
-    const switching = section !== target.dataset.section;
+  function showSection(target) {
     section = target.dataset.section;
     for (const control of byId('management-nav').querySelectorAll('button')) control.setAttribute('aria-pressed', String(control === target));
     byId('personnel-panel').hidden = section !== 'people';
     byId('personnel-sidebar').hidden = section !== 'people';
     byId('content-panel').hidden = section === 'people';
     byId('preview-link').href = section === 'people' ? 'personnel.html' : section === 'scholarship' ? 'scholarships.html' : 'announcements.html';
-    if (switching && matchMedia('screen and (prefers-reduced-motion: no-preference)').matches) {
-      const panel = byId(section === 'people' ? 'personnel-panel' : 'content-panel');
-      panel.animate?.([
-        { opacity: 0.3, transform: 'translateY(6px)' },
-        { opacity: 1, transform: 'translateY(0)' },
-      ], { duration: 220, easing: 'ease-out' });
-    }
     if (section === 'people') return;
     byId('content-heading').textContent = `${labels[section]}管理`;
     byId('add-content').textContent = `新增${labels[section]}`;
@@ -392,6 +382,20 @@
     byId('content-status-filter').value = 'all';
     message('content-message', '');
     renderEntries();
+  }
+
+  byId('management-nav').addEventListener('click', async event => {
+    const target = event.target.closest('[data-section]');
+    if (!target) return;
+    if (section !== target.dataset.section && document.startViewTransition &&
+        matchMedia('screen and (prefers-reduced-motion: no-preference)').matches) {
+      const transition = document.startViewTransition(() => showSection(target));
+      transition.ready.catch(() => {});
+      await transition.updateCallbackDone;
+    } else {
+      showSection(target);
+    }
+    if (section === 'people') return;
     try { await loadEntries(); } catch (error) { message('content-message', error.message, true); }
   });
   byId('add-content').addEventListener('click', () => openEditor());

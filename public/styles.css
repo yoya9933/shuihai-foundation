@@ -11,7 +11,7 @@
 }
 
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+html { scroll-behavior: smooth; scroll-padding-top: 24px; scrollbar-gutter: stable; background: var(--background); }
 body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--background); color: var(--ink); font: 16px/1.75 var(--sans); -webkit-font-smoothing: antialiased; }
 main { flex: 1; }
 h1, h2, h3, p { margin: 0; }
@@ -297,13 +297,13 @@ body:has(dialog[open]) { overflow: hidden; }
   .charter-summary > div, .contact-details > div { grid-template-columns: 1fr; gap: 6px; }
   .phone-extension { display: block; margin-left: 0; }
 }
-@keyframes page-enter {
-  from { opacity: .3; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@media screen and (prefers-reduced-motion: no-preference) {
-  body[data-page] > main { animation: page-enter 280ms cubic-bezier(.22, .75, .25, 1); }
-}
+/* Keep the previous frame opaque until the incoming page fully covers it. */
+@keyframes page-reveal { from { opacity: 0; } to { opacity: 1; } }
+html:active-view-transition { scroll-behavior: auto; }
+::view-transition { pointer-events: none; }
+::view-transition-group(root) { animation-duration: 300ms; }
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: page-reveal 300ms ease both; mix-blend-mode: normal; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .nav-inner a { transition: none; }
