@@ -229,6 +229,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .nav-inner { display: grid; grid-template-columns: 1fr 1fr; padding-inline: 0; }
   .nav-inner a { font-size: 16px; padding: 13px 20px; border-top: 1px solid #ffffff20; }
   html.js .menu-bar { display: flex; justify-content: flex-end; }
+  html.js .menu-open .nav-inner { view-transition-name: mobile-links; background: var(--navy); }
   #menu-toggle::after { content: "+"; margin-left: 12px; }
   #menu-toggle[aria-expanded="true"]::after { content: "−"; }
   html.js #main-nav:not(.menu-open) .nav-inner { display: none; }
@@ -297,13 +298,17 @@ body:has(dialog[open]) { overflow: hidden; }
   .charter-summary > div, .contact-details > div { grid-template-columns: 1fr; gap: 6px; }
   .phone-extension { display: block; margin-left: 0; }
 }
-/* Keep the previous frame opaque until the incoming page fully covers it. */
-@keyframes page-reveal { from { opacity: 0; } to { opacity: 1; } }
+/* Fade out the previous content before revealing the next. Keep the header solid. */
+.site-header, .admin-header { view-transition-name: site-header; }
+#management-nav { view-transition-name: management-nav; }
+@keyframes page-leave { to { opacity: 0; } }
+@keyframes page-enter { from { opacity: 0; } }
 html:active-view-transition { scroll-behavior: auto; }
-::view-transition { pointer-events: none; }
-::view-transition-group(root) { animation-duration: 300ms; }
-::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: page-reveal 300ms ease both; mix-blend-mode: normal; }
+::view-transition { --fade-time: 300ms; pointer-events: none; background: var(--background); }
+::view-transition-group(*), ::view-transition-new(*) { animation: none; }
+::view-transition-old(site-header), ::view-transition-old(management-nav) { display: none; }
+::view-transition-old(root), ::view-transition-old(mobile-links) { animation: page-leave var(--fade-time) ease both; }
+::view-transition-new(root) { animation: page-enter var(--fade-time) ease var(--fade-time) both; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .nav-inner a { transition: none; }
