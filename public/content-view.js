@@ -6,6 +6,7 @@ const bullets = values => `<ul>${values.map(value => `<li>${e(value)}</li>`).joi
 
 const departmentForms = 'https://web.hyd.ncku.edu.tw/?page_id=15009';
 const announcement115 = 'https://web.hyd.ncku.edu.tw/?p=18563';
+const noticePdf115 = 'https://web.hyd.ncku.edu.tw/wp-content/uploads/2026/10/115學年度水利_基金會獎學金公告.pdf';
 const formFiles = {
   bachelor: ['大學部', '2023/09/成大水利海洋研究發展文教基金會獎學金申請表格學士班用'],
   dayu: ['大禹獎學金（碩士班）', '2022/10/基金會獎學金表格-大禹獎學金-碩士班專用-111'],
@@ -22,15 +23,19 @@ function officialPeriod(item) {
   return Object.hasOwn(forms115, item.id) && item.applicationStart === '2026-10-05' && item.applicationEnd === '2026-10-16';
 }
 
-function formLinks(items) {
+function formLinks(items, showCoverage = false) {
   const forms = new Map();
   for (const item of items) {
     if (!item.applicationUrl) continue;
     if (officialPeriod(item) && item.applicationUrl === departmentForms) {
       for (const key of forms115[item.id]) {
+        if (forms.has(key)) continue;
         const [name, path] = formFiles[key];
+        const shared = showCoverage && key === 'bachelor'
+          ? items.filter(entry => officialPeriod(entry) && entry.applicationUrl === departmentForms && forms115[entry.id].includes(key))
+          : [];
         const file = 'https://web.hyd.ncku.edu.tw/wp-content/uploads/' + encodeURI(path);
-        forms.set(key, `<div class="form-download"><span>${name}申請表</span>
+        forms.set(key, `<div class="form-download"><span class="form-title">${name}申請表${shared.length ? `<small>適用於${shared.map(entry => e(entry.title)).join('、')}</small>` : ''}</span>
           <span><a href="${file}.doc" aria-label="${name}申請表 Word">Word</a>
           <a href="${file}.odt" aria-label="${name}申請表 ODT">ODT</a></span></div>`);
       }
@@ -48,12 +53,12 @@ function formLinks(items) {
 const taiwanToday = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 export function applicationStatus(item, today = taiwanToday()) {
   if (!item.applicationStart || !item.applicationEnd) return '申請日期未公告';
-  return today < item.applicationStart ? '尚未開放' : today > item.applicationEnd ? '已截止' : '開放申請';
+  return today < item.applicationStart ? '即將開放' : today > item.applicationEnd ? '已截止' : '開放中';
 }
 
 function statusBadge(item) {
   const status = applicationStatus(item);
-  return `<span class="status-badge${status === '開放申請' ? ' is-open' : ''}">${status}</span>`;
+  return `<span class="status-badge${status === '開放中' ? ' is-open' : ''}">${status}</span>`;
 }
 
 const date = value => `<time datetime="${e(value)}">${e(value.replaceAll('-', '/'))}</time>`;
@@ -141,7 +146,8 @@ function schedule(items) {
   const first = items[0];
   if (sharedPeriod(items) && items.every(item => item.applicationInstructions === first.applicationInstructions)) {
     return `${first.applicationStart && first.applicationEnd ? `<p>申請期間　${dateRange(first)}</p>` : ''}
-      ${paragraphs(first.applicationInstructions)}`;
+      ${paragraphs(first.applicationInstructions)}
+      ${items.every(officialPeriod) ? `<p>115 年度頒獎時間為 ${date('2026-11-07')} 上午。<a href="${announcement115}" target="_blank" rel="noopener">水利系公告</a></p>` : ''}`;
   }
   return `<div class="table-scroll" role="region" aria-label="獎學金辦理時程" tabindex="0">
     <table class="schedule-table"><thead><tr><th scope="col">辦理項目</th><th scope="col">申請期間與方式</th></tr></thead>
@@ -220,7 +226,8 @@ export function renderContent(template, entries, params = new URLSearchParams())
     steps: () => steps(scholarships),
     eligibility: () => eligibilityList(scholarships),
     forms: () => `<section id="forms" class="panel"><h2 class="panel-heading">獎學金申請表</h2>
-      ${formLinks(scholarships) || '<p class="panel-body">請依各項獎學金的公告取得申請表。</p>'}</section>`,
+      ${scholarships.length && scholarships.every(officialPeriod) ? `<p class="forms-notice">115 年度申請期間　${dateRange(scholarships[0])}<a href="${noticePdf115}" target="_blank" rel="noopener">查看水利系申請公告（PDF）</a></p>` : ''}
+      ${formLinks(scholarships, true) || '<p class="panel-body">請依各項獎學金的公告取得申請表。</p>'}</section>`,
     rows: () => scholarshipRows(scholarships),
     count: () => `共 ${scholarships.length} 項獎學金`,
     downloads: () => attachmentLinks(scholarships.flatMap(item => item.attachments)),

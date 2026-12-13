@@ -254,7 +254,7 @@
     control.disabled = true;
     message('content-error', '');
     try {
-      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=e69697883ee9');
+      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=4d6b53af7edc');
       if (!byId('content-dialog').open || entry !== editing) return;
       const item = values();
       item.title = item.title.trim() || '尚未填寫標題';

@@ -1,8 +1,8 @@
 // Build the shared public shell into every page, including direct visits without JS.
 const foundation = '財團法人成大水利海洋研究發展文教基金會';
 const pages = [
-  ['index', '首頁'], ['scholarships', '獎學金'], ['announcements', '最新公告'],
-  ['about', '關於基金會'], ['downloads', '文件下載'], ['contact', '聯絡我們'],
+  ['index', '首頁'], ['about', '關於基金會'], ['scholarships', '獎學金'],
+  ['announcements', '最新公告'], ['downloads', '文件下載'], ['contact', '聯絡我們'],
 ];
 const aboutPages = [
   ['about', '基金會簡介'], ['organization', '組織架構'], ['personnel', '人員名單'],

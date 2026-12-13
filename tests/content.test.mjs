@@ -7,9 +7,9 @@ import { scholarshipDetails, announcementDetails, applicationStatus } from '../p
 test('scholarship status includes both dates and never guesses an unpublished period', () => {
   const item = { applicationStart: '2026-10-05', applicationEnd: '2026-10-16' };
   assert.equal(applicationStatus({}, '2026-10-10'), '申請日期未公告');
-  assert.equal(applicationStatus(item, '2026-10-04'), '尚未開放');
-  assert.equal(applicationStatus(item, '2026-10-05'), '開放申請');
-  assert.equal(applicationStatus(item, '2026-10-16'), '開放申請');
+  assert.equal(applicationStatus(item, '2026-10-04'), '即將開放');
+  assert.equal(applicationStatus(item, '2026-10-05'), '開放中');
+  assert.equal(applicationStatus(item, '2026-10-16'), '開放中');
   assert.equal(applicationStatus(item, '2026-10-17'), '已截止');
 });
 
@@ -63,6 +63,13 @@ test('content management persists scholarships, announcements and original attac
     assert.ok(!home.includes('目前沒有公告') && !home.includes('announcement-list'));
     assert.equal(home.match(/class="award-heading"/g).length, 6);
     assert.ok(home.includes('scholarships.html#scholarship-dayu'));
+    assert.match(home, /class="hero-actions".*about\.html.*scholarships\.html/s);
+    const filesPage = await (await publicRequest('/downloads.html')).text();
+    assert.match(filesPage, /115學年度水利_基金會獎學金公告\.pdf/);
+    assert.match(filesPage, /適用於大禹獎學金、劉震鴻先生紀念獎學金、郭秀吉技師獎學金、陳聯錃先生獎學金/);
+    assert.equal(filesPage.match(/class="form-download"/g).length, 4);
+    assert.equal(filesPage.match(/\.doc"/g).length, 4);
+    assert.equal(filesPage.match(/\.odt"/g).length, 4);
     assert.equal(home.match(/class="status-badge/g).length, 1);
     assert.equal(home.match(/<dt>備註<\/dt>/g).length, 2);
     assert.match(home, /<h4>大學部<\/h4>.*<h4>碩士班<\/h4>/s);
@@ -72,6 +79,8 @@ test('content management persists scholarships, announcements and original attac
     if (applicationStatus(seed[0]) === '已截止') assert.match(home, /供下次申請參考/);
     const scholarshipPage = await (await publicRequest('/scholarships.html')).text();
     assert.ok(scholarshipPage.includes('id="eligibility"'));
+    assert.match(scholarshipPage, /洽詢處.*4647 室/);
+    assert.match(scholarshipPage, /2026-11-07/);
     assert.equal(scholarshipPage.match(/class="requirements"/g).length, 6);
     assert.equal(scholarshipPage.match(/class="status-badge/g).length, 1);
     for (const item of seed) {
@@ -148,6 +157,8 @@ test('content management persists scholarships, announcements and original attac
     for (const text of ['更新後獎學金', '25,000', '8 名', '2026-10-31']) assert.ok(html.includes(text), text);
     const downloads = await (await publicRequest('/downloads.html')).text();
     assert.ok(downloads.includes(file.url));
+    assert.ok(!downloads.includes('115學年度水利_基金會獎學金公告.pdf'));
+    assert.ok(!html.includes('2026-11-07'));
     assert.ok(!downloads.includes('download>\n                <span>\n                  大禹獎學金'));
     const current = (await entries(true)).find(item => item.id === scholarship.id);
     assert.equal(current.slug, 'scholarship-dayu');

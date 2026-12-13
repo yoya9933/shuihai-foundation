@@ -118,8 +118,8 @@ test('administration and public pages use persisted, protected personnel records
       assert.equal(html.split('tel:+88662757575,63250,30').length, 2);
       assert.doesNotMatch(html, /網站管理|admin\.html|<!-- site:/);
       const nav = html.split('id="primary-links">')[1].split('</div>')[0];
-      assert.equal(nav.match(/<a /g).length, 6);
-      assert.ok(nav.indexOf('scholarships.html') < nav.indexOf('announcements.html'));
+      assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
+        ['index.html', 'about.html', 'scholarships.html', 'announcements.html', 'downloads.html', 'contact.html']);
       assert.ok(!html.includes('personnel:contact'));
     }
     const charter = await (await request('/charter.html')).text();

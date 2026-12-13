@@ -55,7 +55,7 @@ let pageScope = new AbortController();
 async function startPage(signal) {
   if (document.body.dataset.page !== 'scholarships') return;
   try {
-    const { mountScholarships } = await import('./app.js?v=2845d39835a5');
+    const { mountScholarships } = await import('./app.js?v=ac2532ddeadc');
     if (!signal.aborted) mountScholarships(signal);
   } catch {
     if (!signal.aborted) document.querySelector('#results-count').textContent = '詳細資料載入失敗，請重新整理。';

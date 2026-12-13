@@ -30,7 +30,7 @@ function publishedFields({ data, ...row }) {
     item.applicationStart = '2026-10-05';
     item.applicationEnd = '2026-10-16';
     item.applicationUrl = 'https://web.hyd.ncku.edu.tw/?page_id=15009';
-    item.applicationInstructions = '請將填妥的申請表與應繳文件以紙本投入成大水利系辦公室的「基金會獎學金信箱」。系辦位於成功校區，近小東路側門。逾期不受理。';
+    item.applicationInstructions = '請將填妥的申請表與應繳文件以紙本投入成大水利系辦公室的「基金會獎學金信箱」。系辦位於成功校區，近小東路側門。逾期不受理。\n獎學金洽詢處位於水利系館 3 樓 4647 室。';
     for (const award of item.awards) {
       award.group = award.group.startsWith('大學部')
         ? '成功大學水利及海洋工程學系' + award.group : '成功大學' + award.group;
