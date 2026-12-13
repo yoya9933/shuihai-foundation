@@ -4,11 +4,96 @@ const e = escapeHtml;
 const paragraphs = value => e(value).split(/\n\s*\n/).map(line => `<p>${line.replaceAll('\n', '<br>')}</p>`).join('');
 const bullets = values => `<ul>${values.map(value => `<li>${e(value)}</li>`).join('')}</ul>`;
 
-export function applicationPeriod(item) {
-  if (!item.applicationStart) return '';
-  const today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
-  const status = today < item.applicationStart ? '尚未開始' : today > item.applicationEnd ? '已截止' : '受理中';
-  return `${item.applicationStart} ～ ${item.applicationEnd} · ${status}`;
+const departmentForms = 'https://web.hyd.ncku.edu.tw/?page_id=15009';
+const announcement115 = 'https://web.hyd.ncku.edu.tw/?p=18563';
+const formFiles = {
+  bachelor: ['大學部', '2023/09/成大水利海洋研究發展文教基金會獎學金申請表格學士班用'],
+  dayu: ['大禹獎學金（碩士班）', '2022/10/基金會獎學金表格-大禹獎學金-碩士班專用-111'],
+  cai: ['蔡柏棋技師獎學金', '2026/10/蔡柏棋獎學金申請表格-115'],
+  huimin: ['惠民實業獎學金', '2022/10/基金會獎學金表格-惠民實業股獎學金_111'],
+};
+const forms115 = {
+  'scholarship-a': ['bachelor', 'dayu'], 'scholarship-b': ['bachelor'],
+  'scholarship-c': ['cai'], 'scholarship-d': ['bachelor'],
+  'scholarship-e': ['bachelor'], 'scholarship-f': ['huimin'],
+};
+
+function officialPeriod(item) {
+  return Object.hasOwn(forms115, item.id) && item.applicationStart === '2026-10-05' && item.applicationEnd === '2026-10-16';
+}
+
+function formLinks(items) {
+  const forms = new Map();
+  for (const item of items) {
+    if (!item.applicationUrl) continue;
+    if (officialPeriod(item) && item.applicationUrl === departmentForms) {
+      for (const key of forms115[item.id]) {
+        const [name, path] = formFiles[key];
+        const file = 'https://web.hyd.ncku.edu.tw/wp-content/uploads/' + encodeURI(path);
+        forms.set(key, `<div class="form-download"><span>${name}申請表</span>
+          <span><a href="${file}.doc" aria-label="${name}申請表 Word">Word</a>
+          <a href="${file}.odt" aria-label="${name}申請表 ODT">ODT</a></span></div>`);
+      }
+      continue;
+    }
+    try {
+      const url = new URL(item.applicationUrl);
+      if (url.protocol !== 'https:' || url.username || url.password) continue;
+      forms.set(url.href, `<a class="download-item" href="${e(url.href)}" target="_blank" rel="noopener">${url.href === departmentForms ? '成大水利系獎學金申請表' : e(item.title)}<span class="file-type">取得申請表</span></a>`);
+    } catch { /* Draft URLs may be incomplete. */ }
+  }
+  return [...forms.values()].join('');
+}
+
+export function applicationStatus(item, today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)) {
+  if (!item.applicationStart || !item.applicationEnd) return '申請日期未公告';
+  return today < item.applicationStart ? '尚未開放' : today > item.applicationEnd ? '已截止' : '開放申請';
+}
+
+function periodLabel(item) {
+  const status = applicationStatus(item);
+  const badge = `<span class="status-badge${status === '開放申請' ? ' is-open' : ''}">${status}</span>`;
+  if (!item.applicationStart || !item.applicationEnd) return badge;
+  const date = value => `<time datetime="${e(value)}">${e(value.replaceAll('-', '/'))}</time>`;
+  return `<span class="period-label">${badge}<span>${date(item.applicationStart)} 至 ${date(item.applicationEnd)}</span></span>`;
+}
+
+function sharedPeriod(items) {
+  return items.every(item => item.applicationStart === items[0].applicationStart && item.applicationEnd === items[0].applicationEnd);
+}
+
+function overview(items) {
+  if (!items.length) return '<p class="panel panel-body">目前沒有獎學金項目。</p>';
+  const commonPeriod = sharedPeriod(items);
+  return `<ul class="scholarship-overview">${items.map(item => `<li>
+    <div class="award-heading"><span>${item.levels.map(level => levelLabels[level]).join('、')}</span>
+      <h3><a href="scholarships.html#${encodeURIComponent(item.slug)}">${e(item.title)}</a></h3></div>
+    <div class="award-groups">${item.awards.map(award => `<dl class="award-facts">
+      <div><dt>對象</dt><dd>${e(award.group)}</dd></div>
+      <div><dt>金額</dt><dd>${e(award.amount)}</dd></div>
+      <div><dt>名額</dt><dd>${e(award.places)}</dd></div></dl>`).join('')}</div>
+    ${item.overviewNote ? `<p class="award-note">${e(item.overviewNote)}</p>` : ''}
+    <div class="award-period">${item.applicationEnd && commonPeriod
+      ? `<span>截止　<time datetime="${e(item.applicationEnd)}">${e(item.applicationEnd.replaceAll('-', '/'))}</time></span><span>${applicationStatus(item)}</span>`
+      : periodLabel(item)}</div>
+  </li>`).join('')}</ul>`;
+}
+
+function periodOverview(items) {
+  if (!items.length) return '';
+  const first = items[0];
+  if (!sharedPeriod(items)) return '<p class="period-summary">各項受理時間不同，請查看下方的申請期間。</p>';
+  const source = items.every(officialPeriod) ? `<a href="${announcement115}" target="_blank" rel="noopener">水利系公告</a>` : '';
+  return `<div class="period-summary">申請期間　${periodLabel(first)}${source}</div>`;
+}
+
+function steps(items) {
+  if (!items.length) return '';
+  return `<ol class="home-steps" aria-label="申請流程">
+    <li><a href="scholarships.html#announcements">查看申請資格</a></li>
+    <li><a href="downloads.html#forms">下載申請表</a></li>
+    <li>${items.every(item => officialPeriod(item) && item.applicationInstructions.includes('基金會獎學金信箱'))
+      ? '紙本投入水利系辦公室的基金會獎學金信箱' : '<a href="scholarships.html#guide">確認繳交方式</a>'}</li></ol>`;
 }
 
 export function attachmentLinks(files) {
@@ -16,30 +101,29 @@ export function attachmentLinks(files) {
 }
 
 export function scholarshipRows(items) {
-  return items.map(item => `<tr role="row">
-    <th scope="row" role="rowheader"><a class="scholarship-title" href="#notice/${e(item.id)}">${e(item.title)}</a>
+  return items.map(item => item.awards.map((award, index) => `<tr role="row"${index ? ' class="award-continuation"' : ''}>
+    ${index ? '' : `<th scope="row" role="rowheader" rowspan="${item.awards.length}"><a class="scholarship-title" href="#${encodeURIComponent(item.slug)}">${e(item.title)}</a>
       ${item.revision ? `<span class="version">辦法版本 <time datetime="${e(item.revision)}">${e(item.revision)}</time></span>` : ''}
-      ${item.applicationStart ? `<span class="version">${e(applicationPeriod(item))}</span>` : ''}</th>
-    <td role="cell"><span class="mobile-cell-label" aria-hidden="true">申請對象</span>${item.awards.map(award => `<div class="award-line">${e(award.group)}</div>`).join('')}<p class="program-subtitle">${e(item.subtitle)}</p></td>
-    <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">每人每年金額</span>${item.awards.map(award => `<div class="award-line">${e(award.amount)}</div>`).join('')}</td>
-    <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">名額</span>${item.awards.map(award => `<div class="award-line">${e(award.places)}</div>`).join('')}</td>
-  </tr>`).join('');
+      <span class="version">${periodLabel(item)}</span></th>`}
+    <td role="cell"><span class="mobile-cell-label" aria-hidden="true">申請對象</span>${e(award.group)}</td>
+    <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">每人每年金額</span>${e(award.amount)}</td>
+    <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">名額</span>${e(award.places)}</td>
+  </tr>`).join('')).join('');
 }
 
 export function scholarshipDetails(item, titleId = 'dialog-title') {
-  let applicationUrl = '';
-  try {
-    const url = new URL(item.applicationUrl);
-    if (url.protocol === 'https:' && !url.username && !url.password) applicationUrl = url.href;
-  } catch { /* An incomplete draft may not contain a usable application URL. */ }
+  const forms = formLinks([item]);
   return `${item.subtitle ? `<span class="category">${e(item.subtitle)}</span>` : ''}<h2 id="${e(titleId)}">${e(item.title)}</h2>
     <p class="detail-meta">${e([item.revisionLabel, '水海基金會'].filter(Boolean).join(' · '))}</p><div class="detail-body">
+    <div class="detail-period">${periodLabel(item)}${officialPeriod(item) ? `<a href="${announcement115}" target="_blank" rel="noopener">水利系公告</a>` : ''}</div>
     ${item.summary ? `<p>${e(item.summary)}</p>` : ''}${item.eligibility.length ? `<h3>申請資格</h3>${bullets(item.eligibility)}` : ''}
     ${item.awards.length ? `<h3>獎學金金額與名額</h3><div class="table-scroll"><table><thead><tr><th>申請對象</th><th>獎勵金額</th><th>名額</th></tr></thead>
     <tbody>${item.awards.map(award => `<tr><td>${e(award.group)}</td><td>${e(award.amount)}</td><td>${e(award.places)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${item.notes.length ? bullets(item.notes) : ''}${item.documents.length ? `<h3>應繳文件</h3>${bullets(item.documents)}` : ''}
-    ${item.applicationStart || item.applicationInstructions || applicationUrl ? '<h3>申請期間與方式</h3>' : ''}${item.applicationStart && item.applicationEnd ? `<p class="application-period">${e(applicationPeriod(item))}</p>` : ''}
-    ${item.applicationInstructions ? paragraphs(item.applicationInstructions) : ''}${applicationUrl ? `<p><a href="${e(applicationUrl)}" target="_blank" rel="noopener">取得申請表</a></p>` : ''}
+    ${forms ? `<h3>下載申請表</h3>${forms}` : ''}
+    ${item.applicationInstructions ? '<h3>繳交方式</h3>' + paragraphs(item.applicationInstructions)
+      : '<p>請依公告方式送件，或<a href="contact.html">聯絡基金會</a>確認。</p>'}
+    <p class="submission-note">本站不收取申請資料。</p>
     ${item.review || item.ceremony ? `<h3>審查與頒獎</h3>${item.review ? paragraphs(item.review) : ''}${item.ceremony ? paragraphs(item.ceremony) : ''}` : ''}
     ${item.attachments.length ? `<h3>相關下載</h3>${attachmentLinks(item.attachments)}` : ''}</div>`;
 }
@@ -49,7 +133,6 @@ export function announcementDetails(item, titleId = 'announcement-title') {
 }
 
 function announcementOverview(items) {
-  if (!items.length) return '<p class="panel-body">目前沒有公告。</p>';
   return `<ul class="announcement-list">${items.map(item => `<li><time datetime="${e(item.publication_date)}">${e(item.publication_date)}</time><div><span class="announcement-category">${e(item.category)}</span><a href="announcements.html?id=${e(item.id)}">${e(item.title)}</a></div></li>`).join('')}</ul>`;
 }
 
@@ -77,13 +160,17 @@ export function renderContent(template, entries, params = new URLSearchParams())
   const scholarships = entries.filter(item => item.kind === 'scholarship');
   const announcements = entries.filter(item => item.kind === 'announcement');
   const parts = {
-    overview: `<ul class="scholarship-overview">${scholarships.map(item => `<li><div><a href="scholarships.html#notice/${e(item.id)}">${e(item.title)}</a><p>${e(item.summary)}</p>${item.applicationStart ? `<p>${e(applicationPeriod(item))}</p>` : ''}</div><span class="overview-level">${item.levels.map(level => levelLabels[level]).join('、')}</span></li>`).join('')}</ul>`,
-    rows: scholarshipRows(scholarships),
-    count: `共 ${scholarships.length} 項獎學金`,
-    downloads: attachmentLinks(scholarships.flatMap(item => item.attachments)),
-    latest: `<section class="panel"><h2 class="panel-heading">最新公告</h2>${announcementOverview(announcements.slice(0, 5))}<div class="panel-actions"><a href="announcements.html">查看全部公告</a></div></section>`,
-    announcements: announcementsPage(announcements, params),
-    schedule: scholarships.map(item => `<tr><th scope="row"><a href="#notice/${e(item.id)}">${e(item.title)}</a></th><td>${item.applicationStart ? e(applicationPeriod(item)) : e(item.applicationInstructions)}</td></tr>`).join(''),
+    overview: () => overview(scholarships),
+    period: () => periodOverview(scholarships),
+    steps: () => steps(scholarships),
+    forms: () => `<section id="forms" class="panel"><h2 class="panel-heading">獎學金申請表</h2>
+      ${formLinks(scholarships) || '<p class="panel-body">請依各項獎學金的公告取得申請表。</p>'}</section>`,
+    rows: () => scholarshipRows(scholarships),
+    count: () => `共 ${scholarships.length} 項獎學金`,
+    downloads: () => attachmentLinks(scholarships.flatMap(item => item.attachments)),
+    latest: () => announcements.length ? `<section class="panel"><h2 class="panel-heading">最新公告</h2>${announcementOverview(announcements.slice(0, 5))}<div class="panel-actions"><a href="announcements.html">查看全部公告</a></div></section>` : '',
+    announcements: () => announcementsPage(announcements, params),
+    schedule: () => scholarships.map(item => `<tr><th scope="row"><a href="#${encodeURIComponent(item.slug)}">${e(item.title)}</a></th><td>${periodLabel(item)}${item.applicationInstructions ? paragraphs(item.applicationInstructions) : ''}</td></tr>`).join(''),
   };
-  return template.replace(/<!-- content:(\w+) -->[\s\S]*?<!-- \/content -->/g, (_, key) => parts[key] ?? '');
+  return template.replace(/<!-- content:(\w+) -->[\s\S]*?<!-- \/content -->/g, (_, key) => parts[key]?.() ?? '');
 }

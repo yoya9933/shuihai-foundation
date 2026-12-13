@@ -163,7 +163,9 @@ export default {
           let html = template;
           if (pagePath !== '/admin.html') {
             await seedPersonnel(env.DB);
-            html = renderPersonnel(template, await readPersonnel(env.DB));
+            // Include hide operations in the last-updated date without publishing inactive names.
+            const directory = /<!-- personnel:(directory|research|promotion) -->/.test(template);
+            html = renderPersonnel(template, await readPersonnel(env.DB, directory));
             if (template.includes('<!-- content:')) html = renderContent(html, await readContent(env.DB), url.searchParams);
           }
           response = new Response(request.method === 'HEAD' ? null : html, {

@@ -40,6 +40,12 @@ test('administration and public pages use persisted, protected personnel records
     const loginBody = { username: 'siteadmin', password: 'local-test-password-2026' };
     let response = await request('/api/admin/people');
     assert.equal(response.status, 401, await response.clone().text());
+    assert.equal((await request('/api/admin/people', 'POST', {})).status, 401);
+    const directory = await (await request('/personnel.html')).text();
+    assert.doesNotMatch(directory, /<table|基金會職稱與人員名單/);
+    assert.match(directory, /<dt>組員<\/dt><dd>陳憲宗、陳佳琳<\/dd>/);
+    assert.match(directory, /<dt>北區講師<\/dt><dd>郭秀吉（兼）<\/dd>/);
+    assert.match(directory, /最後更新.*<time datetime="/);
     response = await request('/api/auth/status');
     assert.equal((await response.json()).setupRequired, true);
     response = await request('/api/auth/setup', 'POST', { ...loginBody, setupCode: 'wrong' });
@@ -96,9 +102,14 @@ test('administration and public pages use persisted, protected personnel records
 
     response = await request('/api/admin/contact', 'PUT', { name: '新聯絡人', version: initial.contact.version });
     assert.equal(response.status, 200);
-    for (const page of ['index', 'about', 'organization', 'researchers', 'lecturers', 'scholarships', 'downloads', 'contact', 'charter']) {
+    for (const page of ['index', 'about', 'organization', 'personnel', 'researchers', 'lecturers', 'scholarships', 'downloads', 'contact', 'charter', 'announcements']) {
       const html = await (await request(`/${page}.html`)).text();
-      assert.ok(html.includes('新聯絡人'), `${page} contact is synchronized`);
+      assert.equal(html.split('新聯絡人').length, 2, `${page} has one updated contact`);
+      assert.equal(html.split('tel:+88662757575,63250,30').length, 2);
+      assert.doesNotMatch(html, /網站管理|admin\.html|<!-- site:/);
+      const nav = html.split('id="primary-links">')[1].split('</div>')[0];
+      assert.equal(nav.match(/<a /g).length, 6);
+      assert.ok(nav.indexOf('scholarships.html') < nav.indexOf('announcements.html'));
       assert.ok(!html.includes('personnel:contact'));
     }
     const charter = await (await request('/charter.html')).text();

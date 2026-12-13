@@ -65,33 +65,42 @@ function grouped(people) {
   return groups;
 }
 
-function tableRows(people) {
-  if (!people.length) return '<tr><td colspan="2">目前尚無人員資料。</td></tr>';
-  return [...grouped(people)].map(([role, names]) => `<tr><th scope="row">${escapeHtml(role)}</th><td>${escapeHtml(names.join('、'))}</td></tr>`).join('');
+function personnelList(people, label = role => role) {
+  if (!people.length) return '<p class="panel-body">目前尚無人員資料。</p>';
+  return `<dl class="personnel-list">${[...grouped(people)].map(([role, names]) =>
+    `<div><dt>${escapeHtml(label(role))}</dt><dd>${escapeHtml(names.join('、'))}</dd></div>`).join('')}</dl>`;
 }
 
-function personnelList(people) {
-  if (!people.length) return '<p>目前尚無人員資料。</p>';
-  return `<dl class="personnel-list">${[...grouped(people)].map(([role, names]) => `<div><dt>${escapeHtml(role)}</dt><dd>${escapeHtml(names.join('、'))}</dd></div>`).join('')}</dl>`;
+function staffSection(id, title, content) {
+  return `<section class="panel" id="${id}" aria-labelledby="${id}-heading">
+    <h2 class="panel-heading" id="${id}-heading">${title}</h2>${content}</section>`;
+}
+
+function directory(people, view) {
+  const group = department => people.filter(person => person.department === department && person.active);
+  const leadership = group('leadership');
+  const lecturers = group('lecturers').map(person => {
+    // Only annotate the two confirmed appointments while both are still public.
+    const alsoViceChair = person.id === 'lecturer-north' && person.role === '北區' &&
+      leadership.some(other => other.id === 'vice-chair' && other.role === '副董事長' && other.name === person.name);
+    return alsoViceChair ? { ...person, name: person.name + '（兼）' } : person;
+  });
+  const research = staffSection('research', view === 'research' ? '研究人員' : '研發組', personnelList(group('research')));
+  const promotion = staffSection('promotion', view === 'promotion' ? '宣導組人員' : '宣導組',
+    personnelList(group('promotion')) + personnelList(lecturers, role => /講師$/.test(role) ? role : role + '講師'));
+  const sections = view === 'directory'
+    ? `<div class="directory-grid"><div>${staffSection('leadership', '首長', personnelList(leadership))}
+        ${staffSection('administration', '行政組', personnelList(group('administration')))}</div>${research}${promotion}</div>`
+    : view === 'research' ? research : promotion;
+  const updated = people.reduce((date, person) => Math.max(date, Date.parse(person.updated_at) || 0), 0);
+  if (!updated) return sections;
+  const day = new Date(updated + 8 * 3600000).toISOString().slice(0, 10);
+  return sections + `<p class="directory-date">人員名單最後更新　<time datetime="${day}">${day.replaceAll('-', '/')}</time></p>`;
 }
 
 export function renderPersonnel(html, data) {
-  const group = department => data.people.filter(person => person.department === department && person.active);
-  const promotion = escapeHtml(group('promotion').map(person => person.name).join('、'));
-  const administration = escapeHtml(group('administration').map(person => person.name).join('、'));
-  const organization = tableRows(group('leadership'))
-    + `<tr><th scope="row"><a href="lecturers.html">宣導組</a></th><td>${promotion}<h2 class="group-subheading">宣導講師</h2>${personnelList(group('lecturers'))}</td></tr>`
-    + `<tr><th scope="row">行政組</th><td>${administration}</td></tr>`
-    + `<tr><th scope="row"><a href="researchers.html">研發組</a></th><td>${personnelList(group('research'))}</td></tr>`;
-  const replacements = {
-    organization,
-    research: tableRows(group('research')),
-    lecturers: tableRows(group('lecturers')),
-    promotion: promotion || '目前尚無人員資料。',
-    contact: escapeHtml(data.contact.name),
-  };
   return html.replace(/<!-- personnel:(\w+) -->[\s\S]*?<!-- \/personnel -->/g,
-    (match, key) => replacements[key] ?? match);
+    (_, key) => key === 'contact' ? escapeHtml(data.contact.name) : directory(data.people, key));
 }
 
 export function validatePerson(input) {

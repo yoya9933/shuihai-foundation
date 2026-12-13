@@ -1,4 +1,4 @@
-import { scholarshipRows, scholarshipDetails } from './content-view.js?v=980aefa5a6e4';
+import { scholarshipRows, scholarshipDetails } from './content-view.js?v=85fcd88c1e33';
 
 export function mountScholarships(signal) {
   const list = document.querySelector('#notice-list');
@@ -14,7 +14,8 @@ export function mountScholarships(signal) {
     if (!loaded) return;
     const query = search.value.trim().toLocaleLowerCase('zh-TW');
     const matches = scholarships.filter(item => (activeFilter === 'all' || item.levels.includes(activeFilter))
-      && [item.title, item.subtitle, item.summary, ...item.eligibility, ...item.documents].join(' ').toLocaleLowerCase('zh-TW').includes(query));
+      && [item.title, item.subtitle, item.summary, ...item.eligibility, ...item.documents,
+        ...item.awards.flatMap(award => [award.group, award.amount, award.places])].join(' ').toLocaleLowerCase('zh-TW').includes(query));
     list.innerHTML = scholarshipRows(matches);
     document.querySelector('#results-count').textContent = `共 ${matches.length} 項獎學金`;
     document.querySelector('#empty-state').hidden = matches.length !== 0;
@@ -31,9 +32,15 @@ export function mountScholarships(signal) {
 
   function syncNoticeDialog() {
     if (!loaded) return;
-    const id = location.hash.startsWith('#notice/') ? location.hash.slice(8) : null;
-    if (!id) { if (dialog.open) dialog.close(); return; }
-    const item = scholarships.find(item => item.id === id);
+    const legacy = location.hash.startsWith('#notice/');
+    if (!legacy && !location.hash.startsWith('#scholarship-')) {
+      if (dialog.open) dialog.close();
+      return;
+    }
+    const item = scholarships.find(entry => legacy
+      ? location.hash.slice(8) === entry.id
+      : location.hash.slice(1) === encodeURIComponent(entry.slug));
+    if (item && legacy) history.replaceState(history.state, '', '#' + encodeURIComponent(item.slug));
     if (!dialog.open) previousFocus = document.activeElement;
     document.querySelector('#notice-detail').innerHTML = item ? scholarshipDetails(item)
       : '<h2 id="dialog-title">找不到此獎學金</h2><p>請返回列表查閱目前的獎學金。</p>';

@@ -6,10 +6,10 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#13294b">
   <title>網站管理｜水海基金會</title>
-  <link rel="stylesheet" href="styles.css?v=2b84c7587021">
+  <link rel="stylesheet" href="styles.css?v=175272123157">
   <link rel="stylesheet" href="admin.css?v=fb3d3b87870c">
   <script src="admin.js?v=1f8bcf97a7b1" defer></script>
-  <script src="admin-content.js?v=996bb677dc1e" defer></script>
+  <script src="admin-content.js?v=55c750cd4389" defer></script>
 </head>
 <body class="admin-page">
   <a class="skip-link" href="#main">跳至主要內容</a>
@@ -90,7 +90,7 @@
         <div class="settings-grid">
           <section class="admin-card settings-card" aria-labelledby="contact-heading">
             <h2 id="contact-heading">官網聯絡人</h2>
-            <p>同步更新聯絡頁、頁尾及獎學金申請說明中的聯絡人姓名。</p>
+              <p>同步更新聯絡頁與頁尾的聯絡人姓名。</p>
             <form id="contact-form">
               <label for="contact-name">聯絡人姓名</label>
               <input id="contact-name" required maxlength="80">
@@ -140,7 +140,7 @@
         <summary>申請資格與獎勵</summary>
         <div class="editor-section-body">
         <label for="scholarship-subtitle">副標題</label><input id="scholarship-subtitle" maxlength="3000">
-        <label for="scholarship-summary">首頁摘要</label><textarea id="scholarship-summary" rows="3" maxlength="3000"></textarea>
+        <label for="scholarship-summary">獎學金摘要</label><textarea id="scholarship-summary" rows="3" maxlength="3000"></textarea>
         <fieldset class="level-options"><legend>申請對象</legend><label><input type="checkbox" name="level" value="bachelor">大學部</label><label><input type="checkbox" name="level" value="master">碩士班</label><label><input type="checkbox" name="level" value="doctor">博士班</label></fieldset>
         <label for="scholarship-eligibility">申請資格，每行一項</label><textarea id="scholarship-eligibility" rows="4"></textarea>
         <fieldset class="award-editor"><legend>獎勵金額與名額</legend><div id="award-rows"></div><button type="button" id="add-award" class="button button-secondary">新增一組金額與名額</button></fieldset>
@@ -152,7 +152,7 @@
         <label for="scholarship-documents">應繳文件，每行一項</label><textarea id="scholarship-documents" rows="3"></textarea>
         <label for="scholarship-notes">補充說明，每行一項</label><textarea id="scholarship-notes" rows="3"></textarea>
         <div class="form-grid"><div><label for="scholarship-applicationStart">申請開始日期</label><input id="scholarship-applicationStart" type="date"></div><div><label for="scholarship-applicationEnd">申請截止日期</label><input id="scholarship-applicationEnd" type="date"></div></div>
-        <p class="field-help">有當年度申請期間時填寫，官網會顯示受理狀態。</p>
+        <p class="field-help">首頁與詳細辦法會依臺灣日期顯示申請狀態。更新年度時，請一併核對申請表連結和送件方式。</p>
         <label for="scholarship-applicationInstructions">申請期間與送件方式</label><textarea id="scholarship-applicationInstructions" rows="4" maxlength="3000"></textarea>
         <label for="scholarship-applicationUrl">申請表連結</label><input id="scholarship-applicationUrl" type="url" placeholder="https://" maxlength="1000">
         </div>

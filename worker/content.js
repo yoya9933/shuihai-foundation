@@ -5,6 +5,42 @@ const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-
 const originalFiles = new Set(scholarships.map(item => `/assets/documents/${encodeURIComponent(item.file)}`));
 export const taiwanDate = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
 
+// Existing installations already have the original six records. Apply the verified
+// 2026 announcement only to their untouched first revision, never to an edit.
+const originalSlugs = {
+  'scholarship-a': 'scholarship-dayu',
+  'scholarship-b': 'scholarship-liu-zhenhong',
+  'scholarship-c': 'scholarship-cai-boqi',
+  'scholarship-d': 'scholarship-guo-xiuji',
+  'scholarship-e': 'scholarship-chen-lianqi',
+  'scholarship-f': 'scholarship-huimin',
+};
+
+function scholarshipSlug(id, title) {
+  const name = Array.from(title.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-')).slice(0, 38).join('');
+  return originalSlugs[id] || `scholarship-${name}-${id.slice(0, 8)}`;
+}
+
+function publishedFields({ data, ...row }) {
+  const item = { ...JSON.parse(data), ...row };
+  if (item.kind !== 'scholarship') return item;
+  item.slug ||= scholarshipSlug(item.id, item.title);
+  const original = scholarships.find(seed => seed.id === item.id);
+  if (original && item.version === 1 && !item.applicationStart && !item.applicationEnd) {
+    item.applicationStart = '2026-10-05';
+    item.applicationEnd = '2026-10-16';
+    item.applicationUrl = 'https://web.hyd.ncku.edu.tw/?page_id=15009';
+    item.applicationInstructions = '請填妥申請表，連同應繳文件以紙本投入成功大學水利系辦公室的基金會獎學金信箱。逾期不受理。';
+    for (const award of item.awards) {
+      award.group = award.group.startsWith('大學部')
+        ? '成功大學水利及海洋工程學系' + award.group : '成功大學' + award.group;
+    }
+  }
+  // Seed summaries repeat the award rows. Retain them in the editor and details.
+  item.overviewNote = item.summary === original?.summary ? '' : item.summary;
+  return item;
+}
+
 export async function seedContent(db) {
   if (await db.prepare("SELECT key FROM site_state WHERE key = 'content_seeded'").first()) return;
   const statements = scholarships.map((item, index) => {
@@ -29,7 +65,7 @@ export async function readContent(db, admin = false) {
   let statement = db.prepare(`SELECT * FROM content_entries ${query} ORDER BY sort_order, publication_date DESC, id`);
   if (!admin) statement = statement.bind(taiwanDate());
   const { results } = await statement.all();
-  return results.map(({ data, ...row }) => ({ ...JSON.parse(data), ...row }));
+  return results.map(publishedFields);
 }
 
 function text(value, label, maximum = 1000, required = false) {
@@ -53,7 +89,7 @@ function lines(value, label) {
   return value.map(item => text(item, label, 1000, true));
 }
 
-async function validateContent(db, body) {
+async function validateContent(db, body, id) {
   const { kind, status, sort_order } = body;
   if (!['scholarship', 'announcement'].includes(kind) || !['draft', 'published', 'archived'].includes(status)) {
     throw new HttpError(400, '內容類型或發布狀態不正確。');
@@ -77,6 +113,10 @@ async function validateContent(db, body) {
     data.body = text(body.body, '公告內容', 20000, status === 'published');
     publication_date = date(body.publication_date, '發布日期', true);
   } else {
+    // Retain the original public link even after renaming or reordering.
+    const previous = id && await db.prepare("SELECT data FROM content_entries WHERE id = ? AND kind = 'scholarship'").bind(id).first();
+    const prior = previous && JSON.parse(previous.data);
+    data.slug = prior?.slug || scholarshipSlug(id || body.id, prior?.title || data.title);
     for (const field of ['subtitle', 'summary', 'revisionLabel', 'review', 'ceremony', 'applicationInstructions']) {
       data[field] = text(body[field], '獎學金說明', 3000);
     }
@@ -108,7 +148,8 @@ async function validateContent(db, body) {
 
 export async function saveContent(request, db, id) {
   const body = await readJson(request, 128 * 1024);
-  const value = await validateContent(db, body);
+  if (!id && (typeof body.id !== 'string' || !uuidPattern.test(body.id))) throw new HttpError(400, '新增識別碼不正確。');
+  const value = await validateContent(db, body, id);
   const now = new Date().toISOString();
   if (id) {
     if (!Number.isSafeInteger(body.version) || body.version < 1) throw new HttpError(400, '資料版本不正確。');
@@ -118,7 +159,6 @@ export async function saveContent(request, db, id) {
     if (!result.meta.changes) throw new HttpError(409, '此內容已由其他視窗更新。請保留目前文字，關閉編輯並重新整理後再編輯。');
     return { id, version: body.version + 1 };
   }
-  if (typeof body.id !== 'string' || !uuidPattern.test(body.id)) throw new HttpError(400, '新增識別碼不正確。');
   const inserted = await db.prepare(`INSERT OR IGNORE INTO content_entries
     (id, kind, data, status, sort_order, publication_date, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`)
     .bind(body.id, value.kind, value.data, value.status, value.sort_order, value.publication_date, now).run();

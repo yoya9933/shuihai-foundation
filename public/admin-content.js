@@ -56,7 +56,8 @@
       badge.textContent = statuses[state];
       const details = document.createElement('p');
       details.className = 'field-help';
-      details.textContent = [item.category, item.publication_date, `順序 ${item.sort_order}`, `附件 ${item.attachments.length} 份`].filter(Boolean).join(' · ');
+      const period = item.applicationStart ? `申請期間 ${item.applicationStart} 至 ${item.applicationEnd}` : '';
+      details.textContent = [item.category, item.publication_date, period, `順序 ${item.sort_order}`, `附件 ${item.attachments.length} 份`].filter(Boolean).join(' · ');
       const actions = document.createElement('div');
       actions.className = 'row-actions';
       actions.append(button('編輯', () => openEditor(item), 'button button-primary'));
@@ -65,7 +66,7 @@
         const link = document.createElement('a');
         link.className = 'button button-secondary';
         link.textContent = '查看官網';
-        link.href = item.kind === 'scholarship' ? `scholarships.html#notice/${item.id}` : `announcements.html?id=${item.id}`;
+        link.href = item.kind === 'scholarship' ? `scholarships.html#${encodeURIComponent(item.slug)}` : `announcements.html?id=${item.id}`;
         link.target = '_blank';
         link.rel = 'noopener';
         actions.append(link);
@@ -253,7 +254,7 @@
     control.disabled = true;
     message('content-error', '');
     try {
-      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=980aefa5a6e4');
+      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=85fcd88c1e33');
       if (!byId('content-dialog').open || entry !== editing) return;
       const item = values();
       item.title = item.title.trim() || '尚未填寫標題';

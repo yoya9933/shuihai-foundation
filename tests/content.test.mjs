@@ -2,7 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
-import { scholarshipDetails, announcementDetails } from '../public/content-view.js';
+import { scholarshipDetails, announcementDetails, applicationStatus } from '../public/content-view.js';
+
+test('scholarship status includes both dates and never guesses an unpublished period', () => {
+  const item = { applicationStart: '2026-10-05', applicationEnd: '2026-10-16' };
+  assert.equal(applicationStatus({}, '2026-10-10'), '申請日期未公告');
+  assert.equal(applicationStatus(item, '2026-10-04'), '尚未開放');
+  assert.equal(applicationStatus(item, '2026-10-05'), '開放申請');
+  assert.equal(applicationStatus(item, '2026-10-16'), '開放申請');
+  assert.equal(applicationStatus(item, '2026-10-17'), '已截止');
+});
 
 test('content previews support partial drafts and escape editable text and links', () => {
   const draft = { title: '<script>preview</script>', subtitle: '', summary: '', revisionLabel: '',
@@ -46,8 +55,22 @@ test('content management persists scholarships, announcements and original attac
     const publicRequest = path => request(path, 'GET', undefined, { Cookie: '' });
     const entries = async (admin = false) => (await (await request(admin ? '/api/admin/content' : '/api/content')).json()).entries;
     assert.equal((await request('/api/admin/content')).status, 401);
+    assert.equal((await request('/api/admin/content', 'POST', {})).status, 401);
     const seed = await entries();
     assert.equal(seed.length, 6);
+    assert.ok(seed.every(item => item.applicationStart === '2026-10-05' && item.applicationEnd === '2026-10-16'));
+    const home = await (await publicRequest('/')).text();
+    assert.ok(!home.includes('目前沒有公告') && !home.includes('announcement-list'));
+    assert.equal(home.match(/class="award-heading"/g).length, 6);
+    assert.ok(home.includes('scholarships.html#scholarship-dayu'));
+    for (const item of seed) {
+      const detail = scholarshipDetails(item);
+      assert.match(detail, /2026-10-16/);
+      assert.match(detail, /基金會獎學金信箱/);
+      assert.match(detail, /\.doc"/);
+      assert.match(detail, /\.odt"/);
+      assert.ok(item.awards.every(a => a.group.includes('成功大學')));
+    }
     assert.equal(new Set(seed.map(item => item.id)).size, 6);
     assert.equal((await entries()).length, 6, 'seeding must be idempotent');
     let response = await request('/api/auth/setup', 'POST', { username: 'cmsadmin', password: 'cms-test-password-2026', setupCode: 'local-test-code' });
@@ -112,6 +135,9 @@ test('content management persists scholarships, announcements and original attac
     assert.ok(downloads.includes(file.url));
     assert.ok(!downloads.includes('download>\n                <span>\n                  大禹獎學金'));
     const current = (await entries(true)).find(item => item.id === scholarship.id);
+    assert.equal(current.slug, 'scholarship-dayu');
+    assert.equal(current.applicationEnd, '2026-10-31');
+    assert.ok(!scholarshipDetails(current).includes('?p=18563'));
     assert.ok(scholarshipDetails(current).includes('更新後送件方式'));
     assert.ok(scholarshipDetails(current).includes('https://example.com/form'));
     for (const change of [{ applicationEnd: '2026-09-01' }, { applicationEnd: '' }, { applicationUrl: 'javascript:alert(1)' }, { levels: ['invalid'] }]) {
@@ -123,8 +149,11 @@ test('content management persists scholarships, announcements and original attac
     assert.equal((await entries()).length, 5);
     const newScholarship = { ...scholarship, id: crypto.randomUUID(), status: 'draft' };
     assert.equal((await request('/api/admin/content', 'POST', newScholarship)).status, 201);
+    const draftLink = (await entries(true)).find(item => item.id === newScholarship.id).slug;
+    assert.ok(draftLink.includes(newScholarship.title));
     assert.equal((await entries()).length, 5);
-    assert.equal((await request(`/api/admin/content/${newScholarship.id}`, 'PUT', { ...newScholarship, version: 1, status: 'published' })).status, 200);
+    assert.equal((await request(`/api/admin/content/${newScholarship.id}`, 'PUT', { ...newScholarship, title: '更名後的項目', version: 1, status: 'published' })).status, 200);
+    assert.equal((await entries()).find(item => item.id === newScholarship.id).slug, draftLink);
     assert.equal((await entries()).length, 6);
     assert.ok((await (await publicRequest('/downloads.html')).text()).includes(file.url));
     const partialDraft = { ...newScholarship, id: crypto.randomUUID(), status: 'draft', awards: [{ group: '大學部', amount: '', places: '' }] };

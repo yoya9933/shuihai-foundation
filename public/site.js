@@ -41,7 +41,7 @@ function redirectLegacySection() {
     return;
   }
   if (document.body.dataset.page !== 'home') return;
-  const destination = location.hash.startsWith('#notice/')
+  const destination = /^#(?:notice\/|scholarship-)/.test(location.hash)
     ? `scholarships.html${location.hash}`
     : legacySections[location.hash];
   if (destination) location.replace(destination);
@@ -55,7 +55,7 @@ let pageScope = new AbortController();
 async function startPage(signal) {
   if (document.body.dataset.page !== 'scholarships') return;
   try {
-    const { mountScholarships } = await import('./app.js?v=704e5d0028c0');
+    const { mountScholarships } = await import('./app.js?v=e200584912a0');
     if (!signal.aborted) mountScholarships(signal);
   } catch {
     if (!signal.aborted) document.querySelector('#results-count').textContent = '詳細資料載入失敗，請重新整理。';
@@ -92,7 +92,7 @@ async function navigatePage(event) {
       for (const link of mainNav.querySelectorAll('#primary-links a')) {
         const active = link.href === activeLink.href;
         link.classList.toggle('nav-active', active);
-        if (active && activeLink.hasAttribute('aria-current')) link.setAttribute('aria-current', 'page');
+        if (active && activeLink.hasAttribute('aria-current')) link.setAttribute('aria-current', activeLink.getAttribute('aria-current'));
         else link.removeAttribute('aria-current');
       }
       document.title = next.title;

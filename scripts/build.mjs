@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile, cp, rm } from 'node:fs/promises';
 import { resolve, relative, join } from 'node:path';
 import { build } from 'esbuild';
+import { publicPage } from './layout.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const output = resolve(root, 'dist');
@@ -16,7 +17,8 @@ await cp(join(root, 'public'), join(output, 'client'), {
 const pages = {};
 for (const filename of await readdir(join(root, 'public'))) {
   if (filename.endsWith('.html')) {
-    pages[`/${filename}`] = await readFile(join(root, 'public', filename), 'utf8');
+    const html = await readFile(join(root, 'public', filename), 'utf8');
+    pages[`/${filename}`] = filename === 'admin.html' ? html : publicPage(html, filename.slice(0, -5));
   }
 }
 await build({
