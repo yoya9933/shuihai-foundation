@@ -56,10 +56,25 @@ body[data-page="home"] .hero-actions { grid-column: 2; grid-row: 1 / 3; margin: 
 .hero-actions .button-light { background: white; border-color: white; color: var(--navy); }
 .hero-actions .button:hover { background: #f3e8d5; border-color: #f3e8d5; color: var(--navy); }
 .home-layout { padding-block: 36px 48px; }
-.home-section-head, .period-summary, .period-label, .detail-period, .award-period {
+.home-section-head, .period-label, .detail-period, .award-period {
   display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px;
 }
-.home-section-head { justify-content: space-between; margin-bottom: 18px; }
+.home-section-head { justify-content: space-between; margin-bottom: 20px; }
+.period-summary { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.period-event { display: grid; gap: 3px; justify-items: start; font-variant-numeric: tabular-nums; }
+.period-event strong { color: var(--navy); }
+.period-event strong .status-badge { margin-left: 6px; }
+.period-event a { text-underline-offset: 3px; }
+.period-event + .period-event { padding-left: 28px; border-left: 1px solid var(--line); }
+#scholarships .period-summary { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 20px; }
+#eligibility, #research, #promotion, #schedule { scroll-margin-top: 18px; }
+.requirements .detail-body { padding-bottom: 20px; }
+.requirements .detail-body h3 { font-size: 16px; margin: 12px 0 5px; }
+.requirements .detail-body h3:first-child { margin-top: 0; }
+.requirements .detail-body p { padding: 10px 0 0; }
+.requirements .detail-body a { display: inline-block; margin-top: 12px; }
+#schedule p + p { margin-top: 8px; }
+#schedule .button { margin-top: 16px; }
 .home-section-head h2, .home-about h2 { font: 700 26px/1.5 var(--serif); color: var(--navy); }
 .period-summary, .award-period, .detail-period { font-size: 15px; color: #475669; }
 .period-label { gap: 6px 12px; font-variant-numeric: tabular-nums; }
@@ -76,20 +91,30 @@ body[data-page="home"] .hero-actions { grid-column: 2; grid-row: 1 / 3; margin: 
 .award-heading a::before { content: ""; position: absolute; inset: 0; }
 .award-heading a::after { content: ""; width: 9px; height: 9px; border-top: 2px solid var(--gold); border-right: 2px solid var(--gold); transform: rotate(45deg); flex-shrink: 0; margin-right: 4px; }
 .award-groups { padding: 16px 26px 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 14px; }
+.award-group h4 { color: var(--navy); font-size: 16px; margin: 0 0 10px; padding-left: 10px; border-left: 3px solid var(--gold); line-height: 1.25; }
 .award-facts, .personnel-list { margin: 0; }
 .award-facts > div { display: grid; grid-template-columns: 2.25em 1fr; gap: 9px; }
 .award-facts > div + div { margin-top: 5px; }
 .award-facts dt, .personnel-list dt { color: var(--muted); }
 .award-facts dd, .personnel-list dd { margin: 0; }
 .award-facts > div:nth-child(2) dd { font-weight: 600; color: var(--navy); }
-.award-note { padding: 0 26px 18px; color: var(--muted); font-size: 15px; }
+.award-note { display: grid; grid-template-columns: 2.25em 1fr; gap: 9px; padding-block: 12px 16px; margin: auto 26px 0; border-top: 1px solid var(--line); }
+.award-note dt { color: var(--muted); }
+.award-note dd { margin: 0; color: var(--navy); font-weight: 500; }
+.award-note + .award-period { margin-top: 0; }
 .award-period { justify-content: space-between; margin: auto 26px 0; border-top: 1px solid var(--line); padding-block: 12px; }
-.home-steps { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 22px 26px; margin: 20px 0 32px; list-style: none; background: #eaf0f6; color: var(--navy); counter-reset: step; }
+.home-application { padding: 22px 26px; margin: 20px 0 32px; background: #eaf0f6; color: var(--navy); }
+.home-application > div { display: flex; gap: 4px 16px; align-items: baseline; flex-wrap: wrap; }
+.home-application h3 { font: 700 21px/1.5 var(--serif); }
+.home-application p { font-size: 15px; color: #475669; }
+.home-application p a { display: inline-block; }
+.home-steps { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 14px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.home-steps + p { margin-top: 16px; }
 .home-steps li { display: flex; align-items: center; gap: 12px; counter-increment: step; }
 .home-steps li::before { content: counter(step); display: grid; place-items: center; border-radius: 50%; width: 26px; height: 26px; flex-shrink: 0; background: var(--navy); color: white; font-size: 14px; }
 .home-steps li:not(:last-child)::after { content: "→"; color: #59728d; margin-left: 10px; }
 .home-about { padding: 28px; display: grid; align-items: center; grid-template-columns: auto 1fr auto; gap: 12px 32px; margin: 0; }
-.detail-period { background: var(--background); padding: 14px 16px; margin-bottom: 16px; }
+.detail-period { flex-direction: column; align-items: flex-start; background: var(--background); padding: 14px 16px; margin-bottom: 16px; }
 .form-download { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 16px 28px; border-bottom: 1px solid var(--line); }
 .form-download:last-child { border: 0; }
 .form-download a { display: inline-block; padding: 8px 0; font-weight: 600; }
@@ -103,22 +128,26 @@ body[data-page="home"] .hero-actions { grid-column: 2; grid-row: 1 / 3; margin: 
 }
 @media (max-width: 860px) {
   .scholarship-overview { grid-template-columns: 1fr; }
-  .home-section-head, .period-summary { align-items: flex-start; flex-direction: column; }
-  .period-summary { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .period-summary .period-label { grid-column: 1 / -1; grid-row: 2; }
-  .period-summary a { grid-row: 1; grid-column: 2; }
+  .home-section-head { align-items: flex-start; flex-direction: column; gap: 12px; }
 }
 @media (max-width: 600px) {
   .scholarship-overview { gap: 14px; }
-  .award-heading, .award-groups, .home-steps, .home-about, .form-download { padding-inline: 18px; }
-  .award-period { margin-inline: 18px; }
-  .award-facts + .award-facts { border-top: 1px solid var(--line); padding-top: 14px; }
+  .award-heading, .award-groups, .home-application, .home-about, .form-download { padding-inline: 18px; }
+  .award-period, .award-note { margin-inline: 18px; }
+  .award-group + .award-group { border-top: 1px solid var(--line); padding-top: 14px; }
   .award-heading h3 { font-size: 19px; }
-  .period-summary { font-size: 14px; }
+  .period-summary { font-size: 14px; width: 100%; flex-direction: column; }
+  .period-event { grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; }
+  .period-event strong { grid-column: 1 / -1; }
+  .period-event + .period-event { padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); }
+  .period-event a { justify-self: end; }
+  .period-event time { white-space: nowrap; }
   .home-section-head h2, .home-about h2 { font-size: 22px; }
 }
+@media (max-width: 420px) {
+  .period-event { display: flex; flex-direction: column; }
+}
 .panel-actions { padding: 22px 28px; border-top: 1px solid var(--line); }
-.application-instructions { margin-block: 16px 22px; }
 .breadcrumb { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-block: 22px; font-size: 14px; color: var(--muted); }
 .breadcrumb a { color: var(--muted); text-decoration: none; }
 .content-layout { display: grid; grid-template-columns: minmax(0, 1fr) 264px; gap: 32px; padding-bottom: 64px; align-items: start; }
@@ -166,13 +195,6 @@ tbody th { font-weight: 500; }
 .schedule-table { min-width: 0; }
 .schedule-table tbody th { background: #f8f9fb; color: var(--navy); white-space: nowrap; }
 .schedule-table td:nth-child(2) { min-width: 175px; }
-.application-steps { list-style: none; padding: 0; margin: 4px 0 28px; display: grid; grid-template-columns: repeat(4, 1fr); counter-reset: step; }
-.application-steps li { position: relative; counter-increment: step; padding: 0 9px; text-align: center; }
-.application-steps li::before { content: counter(step); display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 12px; border-radius: 50%; background: var(--navy); color: white; font-weight: 700; position: relative; z-index: 1; }
-.application-steps li::after { content: ""; position: absolute; top: 21px; left: 50%; width: 100%; height: 2px; background: var(--line); }
-.application-steps li:last-child::after { display: none; }
-.application-steps h3 { font-size: 16px; color: var(--navy); margin-bottom: 6px; }
-.application-steps p { font-size: 14px; color: var(--muted); }
 .subheading { font-size: 18px; color: var(--navy); border-bottom: 1px solid var(--line); padding-bottom: 10px; }
 .terms { padding-left: 22px; margin-block: 15px 22px; }
 .terms li + li { margin-top: 8px; }
@@ -208,7 +230,7 @@ details p { color: var(--muted); padding-bottom: 20px; }
   .directory-grid #administration { margin: 0; }
 }
 @media (max-width: 680px) {
-  .about-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 6px; text-align: center; font-size: 15px; }
+  .about-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 6px; text-align: center; font-size: 15px; }
   .directory-grid { grid-template-columns: 1fr; gap: 16px; }
   .personnel-list { padding: 0 18px; }
   .personnel-list > div { padding-block: 14px; gap: 4px 14px; }
@@ -310,7 +332,10 @@ body:has(dialog[open]) { overflow: hidden; }
   .breadcrumb { padding-block: 16px; }
   .content-layout { gap: 28px; padding-bottom: 36px; }
   .home-layout { padding-top: 24px; }
-  .panel-actions { padding: 18px; }
+  @media (max-width: 420px) {
+  .period-event { display: flex; flex-direction: column; }
+}
+.panel-actions { padding: 18px; }
   .panel-body { padding: 20px 18px; }
   .panel-heading { font-size: 19px; padding: 18px; }
   .panel { margin-bottom: 24px; }
@@ -337,8 +362,6 @@ body:has(dialog[open]) { overflow: hidden; }
   .schedule-table th, .schedule-table td { padding: 14px 10px; }
   .schedule-table td:nth-child(2) { min-width: 0; }
   .download-item { padding: 20px 18px; gap: 16px; }
-  .application-steps { grid-template-columns: 1fr 1fr; gap: 24px 0; }
-  .application-steps li:nth-child(2)::after { display: none; }
   .sidebar { display: block; }
   .sidebar .panel { margin-bottom: 24px; }
   .dialog-toolbar { padding: 10px 18px; }

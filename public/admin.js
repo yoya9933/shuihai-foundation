@@ -178,8 +178,8 @@ function renderPeople() {
   byId('list-count').textContent = `共 ${visible.length} 筆 · 顯示 ${activeCount} 筆 · 停用 ${visible.length - activeCount} 筆`;
   byId('add-person').disabled = sorting;
   byId('refresh-list').disabled = sorting;
-  byId('preview-link').href = department === 'research' ? 'researchers.html'
-    : ['promotion', 'lecturers'].includes(department) ? 'lecturers.html' : 'personnel.html';
+  byId('preview-link').href = department === 'research' ? 'personnel.html#research'
+    : ['promotion', 'lecturers'].includes(department) ? 'personnel.html#promotion' : 'personnel.html';
   for (const count of document.querySelectorAll('[data-count]')) {
     count.textContent = people.filter(person => count.dataset.count === 'all' || person.department === count.dataset.count).length;
   }

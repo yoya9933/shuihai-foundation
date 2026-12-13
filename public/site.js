@@ -22,7 +22,7 @@ mainNav.addEventListener('keydown', event => {
 });
 
 const legacySections = {
-  '#announcements': 'scholarships.html#announcements',
+  '#announcements': 'scholarships.html#scholarships',
   '#schedule': 'scholarships.html#schedule',
   '#guide': 'scholarships.html#guide',
   '#faq': 'scholarships.html#faq',
@@ -30,8 +30,8 @@ const legacySections = {
   '#about': 'about.html',
   '#organization': 'organization.html',
   '#charter': 'about.html#charter',
-  '#researchers': 'researchers.html',
-  '#lecturers': 'lecturers.html',
+  '#researchers': 'personnel.html#research',
+  '#lecturers': 'personnel.html#promotion',
   '#contact': 'contact.html',
 };
 
@@ -55,7 +55,7 @@ let pageScope = new AbortController();
 async function startPage(signal) {
   if (document.body.dataset.page !== 'scholarships') return;
   try {
-    const { mountScholarships } = await import('./app.js?v=e200584912a0');
+    const { mountScholarships } = await import('./app.js?v=2845d39835a5');
     if (!signal.aborted) mountScholarships(signal);
   } catch {
     if (!signal.aborted) document.querySelector('#results-count').textContent = '詳細資料載入失敗，請重新整理。';
@@ -65,7 +65,7 @@ async function startPage(signal) {
 startPage(pageScope.signal);
 
 // Only enhance public pages sharing this shell. Leave files, admin and anchors native.
-const publicPath = /^\/(?:(?:index|about|announcements|charter|contact|downloads|lecturers|organization|personnel|researchers|scholarships)(?:\.html)?)?$/;
+const publicPath = /^\/(?:(?:index|about|announcements|charter|contact|downloads|organization|personnel|scholarships)(?:\.html)?)?$/;
 const siteScript = document.querySelector('script[src^="site.js"]').src;
 
 async function navigatePage(event) {

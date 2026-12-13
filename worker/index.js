@@ -158,13 +158,18 @@ export default {
         if (!['GET', 'HEAD'].includes(request.method)) throw new HttpError(405, '不支援此操作。');
         let pagePath = path === '/' ? '/index.html' : path;
         if (!pagePath.endsWith('.html')) pagePath += '.html';
+        // Existing bookmarks should land on the matching section, including extensionless links.
+        if (pagePath === '/researchers.html' || pagePath === '/lecturers.html') {
+          const section = pagePath === '/researchers.html' ? 'research' : 'promotion';
+          return secureResponse(Response.redirect(new URL('/personnel.html#' + section, url), 302), path);
+        }
         const template = pages[pagePath];
         if (template) {
           let html = template;
           if (pagePath !== '/admin.html') {
             await seedPersonnel(env.DB);
             // Include hide operations in the last-updated date without publishing inactive names.
-            const directory = /<!-- personnel:(directory|research|promotion) -->/.test(template);
+            const directory = template.includes('<!-- personnel:directory -->');
             html = renderPersonnel(template, await readPersonnel(env.DB, directory));
             if (template.includes('<!-- content:')) html = renderContent(html, await readContent(env.DB), url.searchParams);
           }

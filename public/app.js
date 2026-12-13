@@ -1,4 +1,4 @@
-import { scholarshipRows, scholarshipDetails } from './content-view.js?v=85fcd88c1e33';
+import { scholarshipRows, scholarshipDetails } from './content-view.js?v=e69697883ee9';
 
 export function mountScholarships(signal) {
   const list = document.querySelector('#notice-list');
@@ -14,9 +14,9 @@ export function mountScholarships(signal) {
     if (!loaded) return;
     const query = search.value.trim().toLocaleLowerCase('zh-TW');
     const matches = scholarships.filter(item => (activeFilter === 'all' || item.levels.includes(activeFilter))
-      && [item.title, item.subtitle, item.summary, ...item.eligibility, ...item.documents,
+      && [item.title, item.subtitle, item.summary, item.overviewNote, ...item.eligibility, ...item.documents,
         ...item.awards.flatMap(award => [award.group, award.amount, award.places])].join(' ').toLocaleLowerCase('zh-TW').includes(query));
-    list.innerHTML = scholarshipRows(matches);
+    list.innerHTML = scholarshipRows(matches, scholarships);
     document.querySelector('#results-count').textContent = `共 ${matches.length} 項獎學金`;
     document.querySelector('#empty-state').hidden = matches.length !== 0;
   }
@@ -50,7 +50,7 @@ export function mountScholarships(signal) {
 
   function closeNotice() {
     dialog.close();
-    history.replaceState(null, '', `${location.pathname}${location.search}#announcements`);
+    history.replaceState(null, '', `${location.pathname}${location.search}#scholarships`);
     if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
   }
   for (const button of filters) button.addEventListener('click', () => selectFilter(button.dataset.filter));

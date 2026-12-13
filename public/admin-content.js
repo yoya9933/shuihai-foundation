@@ -1,5 +1,5 @@
 (() => {
-  const fieldNames = ['subtitle', 'summary', 'revision', 'revisionLabel', 'review', 'ceremony', 'applicationStart', 'applicationEnd', 'applicationInstructions', 'applicationUrl'];
+  const fieldNames = ['subtitle', 'summary', 'overviewNote', 'revision', 'revisionLabel', 'review', 'ceremony', 'applicationStart', 'applicationEnd', 'applicationInstructions', 'applicationUrl'];
   const listFields = ['eligibility', 'documents', 'notes'];
   const labels = { scholarship: '獎學金', announcement: '公告' };
   const statuses = { draft: '草稿', published: '已發布', scheduled: '排程發布', archived: '已下架' };
@@ -254,7 +254,7 @@
     control.disabled = true;
     message('content-error', '');
     try {
-      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=85fcd88c1e33');
+      const { scholarshipDetails, announcementDetails } = await import('./content-view.js?v=e69697883ee9');
       if (!byId('content-dialog').open || entry !== editing) return;
       const item = values();
       item.title = item.title.trim() || '尚未填寫標題';

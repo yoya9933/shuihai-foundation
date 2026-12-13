@@ -63,7 +63,19 @@ test('content management persists scholarships, announcements and original attac
     assert.ok(!home.includes('目前沒有公告') && !home.includes('announcement-list'));
     assert.equal(home.match(/class="award-heading"/g).length, 6);
     assert.ok(home.includes('scholarships.html#scholarship-dayu'));
+    assert.equal(home.match(/class="status-badge/g).length, 1);
+    assert.equal(home.match(/<dt>備註<\/dt>/g).length, 2);
+    assert.match(home, /<h4>大學部<\/h4>.*<h4>碩士班<\/h4>/s);
+    assert.match(home, /低收入家庭學生優先考量/);
+    assert.match(home, /另協助安排計畫實習機會/);
+    assert.match(home, /申請方式.*scholarships\.html#eligibility.*成功校區/s);
+    if (applicationStatus(seed[0]) === '已截止') assert.match(home, /供下次申請參考/);
+    const scholarshipPage = await (await publicRequest('/scholarships.html')).text();
+    assert.ok(scholarshipPage.includes('id="eligibility"'));
+    assert.equal(scholarshipPage.match(/class="requirements"/g).length, 6);
+    assert.equal(scholarshipPage.match(/class="status-badge/g).length, 1);
     for (const item of seed) {
+      for (const line of [...item.eligibility, ...item.documents]) assert.ok(scholarshipPage.includes(line));
       const detail = scholarshipDetails(item);
       assert.match(detail, /2026-10-16/);
       assert.match(detail, /基金會獎學金信箱/);
@@ -123,12 +135,15 @@ test('content management persists scholarships, announcements and original attac
       assert.equal((await request(`/api/admin/content/${announcement.id}`, 'PUT', { ...update, ...change, version: 4 })).status, 400);
     }
 
-    const scholarship = { ...seed[0], title: '更新後獎學金', summary: '更新後首頁摘要', attachments: [file],
+    const scholarship = { ...seed[0], title: '更新後獎學金', summary: '更新後摘要', overviewNote: '更新後首頁摘要', attachments: [file],
       awards: [{ group: '大學部', amount: '每名 25,000 元', places: '8 名' }],
       applicationStart: '2026-10-01', applicationEnd: '2026-10-31', applicationInstructions: '更新後送件方式', applicationUrl: 'https://example.com/form' };
     assert.equal((await request(`/api/admin/content/${scholarship.id}`, 'PUT', scholarship)).status, 200);
     assert.equal((await request(`/api/admin/content/${scholarship.id}`, 'PUT', scholarship)).status, 409);
-    assert.ok((await (await publicRequest('/')).text()).includes('更新後首頁摘要'));
+    const changedHome = await (await publicRequest('/')).text();
+    assert.ok(changedHome.includes('更新後首頁摘要'));
+    assert.equal(changedHome.match(/class="award-period"/g).length, 6);
+    assert.doesNotMatch(changedHome, /獲獎名單/);
     const html = await (await publicRequest('/scholarships.html')).text();
     for (const text of ['更新後獎學金', '25,000', '8 名', '2026-10-31']) assert.ok(html.includes(text), text);
     const downloads = await (await publicRequest('/downloads.html')).text();

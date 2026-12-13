@@ -11,8 +11,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=175272123157">
-    <script src="site.js?v=1e2af530db5f" defer>
+    <link rel="stylesheet" href="styles.css?v=ed3dad214d0e">
+    <script src="site.js?v=a86c52b59cbb" defer>
     </script>
   </head>
   <body data-page="scholarships">
@@ -42,11 +42,12 @@
         </nav>
         <div class="content-layout">
           <div class="primary-content">
-            <section id="announcements" class="panel">
-              <h2 class="panel-heading">
+            <section id="scholarships" class="panel">
+              <h2 class="panel-heading" id="announcements">
                 獎學金項目一覽
               </h2>
               <div class="panel-body">
+                <!-- content:period --><!-- /content -->
                 <div class="notice-toolbar">
                 <div class="filters" role="group" aria-label="依學制篩選獎學金">
                     <button type="button" class="filter" data-filter="doctor" aria-pressed="false" hidden>博士班</button>
@@ -121,78 +122,16 @@
                 </noscript>
               </div>
             </section>
-            <section id="guide" class="panel">
-              <h2 class="panel-heading">
-                申請須知
-              </h2>
-              <div class="panel-body">
-                <ol class="application-steps">
-                  <li>
-                    <h3>
-                      確認資格
-                    </h3>
-                    <p>
-                      查閱各項獎學金的系所、年級與成績條件。
-                    </p>
-                  </li>
-                  <li>
-                    <h3>
-                      備妥文件
-                    </h3>
-                    <p>
-                      填妥申請表，準備成績單及應繳資料。
-                    </p>
-                  </li>
-                  <li>
-                    <h3>
-                      送交申請
-                    </h3>
-                    <p>
-                      依各項獎學金公告的期間與方式送件。
-                    </p>
-                  </li>
-                  <li>
-                    <h3>
-                      審查與頒獎
-                    </h3>
-                    <p>
-                      由受聘委員審查，頒發獎學金及獎狀。
-                    </p>
-                  </li>
-                </ol>
-                <h3 class="subheading">
-                  應備文件
-                </h3>
-                <p>請開啟欲申請的獎學金，查閱「應繳文件」與「繳交方式」。</p>
-                <h3 class="subheading">
-                  申請表與送件
-                </h3>
-                <p class="application-instructions">請點選獎學金名稱，查看該項的申請表、收件地點與截止日期。本站不收取申請資料。</p>
-                <a class="button button-primary" href="downloads.html#forms">
-                  下載申請表
-                </a>
-              </div>
+            <section id="eligibility" class="panel" aria-labelledby="guide">
+              <h2 class="panel-heading" id="guide">申請資格與應繳文件</h2>
+              <div class="faq-list panel-body"><!-- content:eligibility --><!-- /content --></div>
             </section>
             <section id="schedule" class="panel">
-              <h2 class="panel-heading">
-                辦理時程
-              </h2>
+              <h2 class="panel-heading">辦理時程與繳交方式</h2>
               <div class="panel-body">
-                <div class="table-scroll" role="region" aria-label="獎學金辦理時程" tabindex="0">
-                  <table class="schedule-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">
-                          辦理項目
-                        </th>
-                        <th scope="col">
-                          申請期間與方式
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody><!-- content:schedule --><!-- /content --></tbody>
-                  </table>
-                </div>
+                <!-- content:schedule --><!-- /content -->
+                <p class="submission-note">本站不收取申請資料。</p>
+                <a class="button button-primary" href="downloads.html#forms">下載申請表</a>
               </div>
             </section>
             <section id="faq" class="panel">
@@ -212,11 +151,11 @@
                 獎學金專區
               </h2>
               <nav class="section-links" aria-label="獎學金專區">
-                <a href="#announcements">
+                <a href="#scholarships">
                   獎學金項目
                 </a>
-                <a href="#guide">
-                  申請須知
+                <a href="#eligibility">
+                  申請資格與應繳文件
                 </a>
                 <a href="#schedule">
                   辦理時程

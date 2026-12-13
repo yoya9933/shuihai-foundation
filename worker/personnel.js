@@ -59,7 +59,9 @@ function grouped(people) {
   const groups = new Map();
   for (const person of people) {
     const names = groups.get(person.role) || [];
-    names.push(person.name);
+    // The supplied roster includes a degree in one name. Keep the source record
+    // intact and display only the name alongside the job title in the directory.
+    names.push(person.id === 'research-1' && person.name === '郭晉安博士' ? '郭晉安' : person.name);
     groups.set(person.role, names);
   }
   return groups;
@@ -76,7 +78,7 @@ function staffSection(id, title, content) {
     <h2 class="panel-heading" id="${id}-heading">${title}</h2>${content}</section>`;
 }
 
-function directory(people, view) {
+function directory(people) {
   const group = department => people.filter(person => person.department === department && person.active);
   const leadership = group('leadership');
   const lecturers = group('lecturers').map(person => {
@@ -85,13 +87,11 @@ function directory(people, view) {
       leadership.some(other => other.id === 'vice-chair' && other.role === '副董事長' && other.name === person.name);
     return alsoViceChair ? { ...person, name: person.name + '（兼）' } : person;
   });
-  const research = staffSection('research', view === 'research' ? '研究人員' : '研發組', personnelList(group('research')));
-  const promotion = staffSection('promotion', view === 'promotion' ? '宣導組人員' : '宣導組',
+  const research = staffSection('research', '研發組', personnelList(group('research')));
+  const promotion = staffSection('promotion', '宣導組',
     personnelList(group('promotion')) + personnelList(lecturers, role => /講師$/.test(role) ? role : role + '講師'));
-  const sections = view === 'directory'
-    ? `<div class="directory-grid"><div>${staffSection('leadership', '首長', personnelList(leadership))}
-        ${staffSection('administration', '行政組', personnelList(group('administration')))}</div>${research}${promotion}</div>`
-    : view === 'research' ? research : promotion;
+  const sections = `<div class="directory-grid"><div>${staffSection('leadership', '首長', personnelList(leadership))}
+        ${staffSection('administration', '行政組', personnelList(group('administration')))}</div>${research}${promotion}</div>`;
   const updated = people.reduce((date, person) => Math.max(date, Date.parse(person.updated_at) || 0), 0);
   if (!updated) return sections;
   const day = new Date(updated + 8 * 3600000).toISOString().slice(0, 10);
@@ -100,7 +100,7 @@ function directory(people, view) {
 
 export function renderPersonnel(html, data) {
   return html.replace(/<!-- personnel:(\w+) -->[\s\S]*?<!-- \/personnel -->/g,
-    (_, key) => key === 'contact' ? escapeHtml(data.contact.name) : directory(data.people, key));
+    (_, key) => key === 'contact' ? escapeHtml(data.contact.name) : directory(data.people));
 }
 
 export function validatePerson(input) {

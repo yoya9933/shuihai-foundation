@@ -45,21 +45,37 @@ function formLinks(items) {
   return [...forms.values()].join('');
 }
 
-export function applicationStatus(item, today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)) {
+const taiwanToday = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+export function applicationStatus(item, today = taiwanToday()) {
   if (!item.applicationStart || !item.applicationEnd) return '申請日期未公告';
   return today < item.applicationStart ? '尚未開放' : today > item.applicationEnd ? '已截止' : '開放申請';
 }
 
-function periodLabel(item) {
+function statusBadge(item) {
   const status = applicationStatus(item);
-  const badge = `<span class="status-badge${status === '開放申請' ? ' is-open' : ''}">${status}</span>`;
-  if (!item.applicationStart || !item.applicationEnd) return badge;
-  const date = value => `<time datetime="${e(value)}">${e(value.replaceAll('-', '/'))}</time>`;
-  return `<span class="period-label">${badge}<span>${date(item.applicationStart)} 至 ${date(item.applicationEnd)}</span></span>`;
+  return `<span class="status-badge${status === '開放申請' ? ' is-open' : ''}">${status}</span>`;
+}
+
+const date = value => `<time datetime="${e(value)}">${e(value.replaceAll('-', '/'))}</time>`;
+const dateRange = item => `<span>${date(item.applicationStart)} 至 ${date(item.applicationEnd)}</span>`;
+
+function periodLabel(item) {
+  if (!item.applicationStart || !item.applicationEnd) return statusBadge(item);
+  return `<span class="period-label">${statusBadge(item)}${dateRange(item)}</span>`;
 }
 
 function sharedPeriod(items) {
   return items.every(item => item.applicationStart === items[0].applicationStart && item.applicationEnd === items[0].applicationEnd);
+}
+
+function awardGroup(award, multiple) {
+  const level = multiple && Object.values(levelLabels).find(label => award.group.includes(label));
+  return `<div class="award-group">${level ? `<h4>${level}</h4>` : ''}
+    <dl class="award-facts">
+      <div><dt>對象</dt><dd>${e(award.group)}</dd></div>
+      <div><dt>金額</dt><dd>${e(award.amount)}</dd></div>
+      <div><dt>名額</dt><dd>${e(award.places)}</dd></div>
+    </dl></div>`;
 }
 
 function overview(items) {
@@ -68,43 +84,82 @@ function overview(items) {
   return `<ul class="scholarship-overview">${items.map(item => `<li>
     <div class="award-heading"><span>${item.levels.map(level => levelLabels[level]).join('、')}</span>
       <h3><a href="scholarships.html#${encodeURIComponent(item.slug)}">${e(item.title)}</a></h3></div>
-    <div class="award-groups">${item.awards.map(award => `<dl class="award-facts">
-      <div><dt>對象</dt><dd>${e(award.group)}</dd></div>
-      <div><dt>金額</dt><dd>${e(award.amount)}</dd></div>
-      <div><dt>名額</dt><dd>${e(award.places)}</dd></div></dl>`).join('')}</div>
-    ${item.overviewNote ? `<p class="award-note">${e(item.overviewNote)}</p>` : ''}
-    <div class="award-period">${item.applicationEnd && commonPeriod
-      ? `<span>截止　<time datetime="${e(item.applicationEnd)}">${e(item.applicationEnd.replaceAll('-', '/'))}</time></span><span>${applicationStatus(item)}</span>`
-      : periodLabel(item)}</div>
+    <div class="award-groups">${item.awards.map(award => awardGroup(award, item.awards.length > 1)).join('')}</div>
+    ${item.overviewNote ? `<dl class="award-note"><dt>備註</dt><dd>${e(item.overviewNote)}</dd></dl>` : ''}
+    ${commonPeriod ? '' : `<div class="award-period">${periodLabel(item)}</div>`}
   </li>`).join('')}</ul>`;
+}
+
+function results115(items) {
+  if (!items.every(officialPeriod) || taiwanToday() < '2026-10-30') return '';
+  return `<div class="period-event"><strong>審查結果</strong>
+    <span>${date('2026-10-30')} 公布</span>
+    <a href="https://web.hyd.ncku.edu.tw/?p=18829" target="_blank" rel="noopener">查看獲獎名單</a></div>`;
 }
 
 function periodOverview(items) {
   if (!items.length) return '';
   const first = items[0];
-  if (!sharedPeriod(items)) return '<p class="period-summary">各項受理時間不同，請查看下方的申請期間。</p>';
+  if (!sharedPeriod(items)) return '<p class="period-summary">各項受理時間不同，請查看各獎學金的申請期間。</p>';
   const source = items.every(officialPeriod) ? `<a href="${announcement115}" target="_blank" rel="noopener">水利系公告</a>` : '';
-  return `<div class="period-summary">申請期間　${periodLabel(first)}${source}</div>`;
+  return `<div class="period-summary">
+    <div class="period-event"><strong>申請期間 ${statusBadge(first)}</strong>
+      ${first.applicationStart && first.applicationEnd ? dateRange(first) : ''}${source}</div>
+    ${results115(items)}</div>`;
 }
 
 function steps(items) {
   if (!items.length) return '';
-  return `<ol class="home-steps" aria-label="申請流程">
-    <li><a href="scholarships.html#announcements">查看申請資格</a></li>
-    <li><a href="downloads.html#forms">下載申請表</a></li>
-    <li>${items.every(item => officialPeriod(item) && item.applicationInstructions.includes('基金會獎學金信箱'))
-      ? '紙本投入水利系辦公室的基金會獎學金信箱' : '<a href="scholarships.html#guide">確認繳交方式</a>'}</li></ol>`;
+  const closed = items.every(item => applicationStatus(item) === '已截止');
+  const paper = items.every(item => officialPeriod(item) && item.applicationInstructions.includes('基金會獎學金信箱'));
+  return `<section class="home-application" aria-labelledby="steps-heading">
+    <div><h3 id="steps-heading">申請方式</h3>${closed ? '<p>供下次申請參考</p>' : ''}</div>
+    <ol class="home-steps">
+      <li><a href="scholarships.html#eligibility">查看申請資格</a></li>
+      <li><a href="downloads.html#forms">下載申請表</a></li>
+      <li>${paper ? '紙本送件' : '<a href="scholarships.html#schedule">確認繳交方式</a>'}</li>
+    </ol>
+    ${paper ? '<p>請將申請表及應繳文件投入成大水利系辦公室的「基金會獎學金信箱」。<a href="https://web.hyd.ncku.edu.tw/?page_id=2328" target="_blank" rel="noopener">系辦位置（成功校區，近小東路側門）</a></p>' : ''}
+  </section>`;
+}
+
+function requirements(item) {
+  return `${item.eligibility.length ? `<h3>申請資格</h3>${bullets(item.eligibility)}` : ''}
+    ${item.documents.length ? `<h3>應繳文件</h3>${bullets(item.documents)}` : ''}`;
+}
+
+function eligibilityList(items) {
+  return items.map(item => `<details class="requirements">
+    <summary>${e(item.title)}<span aria-hidden="true">+</span></summary>
+    <div class="detail-body">${requirements(item)}
+    ${item.overviewNote ? `<p>備註　${e(item.overviewNote)}</p>` : ''}
+    <a href="#${encodeURIComponent(item.slug)}">查看金額、申請表與繳交方式</a></div></details>`).join('');
+}
+
+function schedule(items) {
+  if (!items.length) return '<p>目前沒有獎學金項目。</p>';
+  const first = items[0];
+  if (sharedPeriod(items) && items.every(item => item.applicationInstructions === first.applicationInstructions)) {
+    return `${first.applicationStart && first.applicationEnd ? `<p>申請期間　${dateRange(first)}</p>` : ''}
+      ${paragraphs(first.applicationInstructions)}`;
+  }
+  return `<div class="table-scroll" role="region" aria-label="獎學金辦理時程" tabindex="0">
+    <table class="schedule-table"><thead><tr><th scope="col">辦理項目</th><th scope="col">申請期間與方式</th></tr></thead>
+      <tbody>${items.map(item => `<tr><th scope="row"><a href="#${encodeURIComponent(item.slug)}">${e(item.title)}</a></th>
+        <td>${periodLabel(item)}${paragraphs(item.applicationInstructions)}</td></tr>`).join('')}</tbody>
+    </table></div>`;
 }
 
 export function attachmentLinks(files) {
   return files.map(file => `<a class="download-item" href="${e(file.url)}" download="${e(file.name)}"><span>${e(file.name)}</span><span class="file-type">下載</span></a>`).join('');
 }
 
-export function scholarshipRows(items) {
+export function scholarshipRows(items, allItems = items) {
+  const commonPeriod = sharedPeriod(allItems);
   return items.map(item => item.awards.map((award, index) => `<tr role="row"${index ? ' class="award-continuation"' : ''}>
     ${index ? '' : `<th scope="row" role="rowheader" rowspan="${item.awards.length}"><a class="scholarship-title" href="#${encodeURIComponent(item.slug)}">${e(item.title)}</a>
       ${item.revision ? `<span class="version">辦法版本 <time datetime="${e(item.revision)}">${e(item.revision)}</time></span>` : ''}
-      <span class="version">${periodLabel(item)}</span></th>`}
+      ${commonPeriod ? '' : `<span class="version">${periodLabel(item)}</span>`}</th>`}
     <td role="cell"><span class="mobile-cell-label" aria-hidden="true">申請對象</span>${e(award.group)}</td>
     <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">每人每年金額</span>${e(award.amount)}</td>
     <td class="award-cell" role="cell"><span class="mobile-cell-label" aria-hidden="true">名額</span>${e(award.places)}</td>
@@ -116,10 +171,10 @@ export function scholarshipDetails(item, titleId = 'dialog-title') {
   return `${item.subtitle ? `<span class="category">${e(item.subtitle)}</span>` : ''}<h2 id="${e(titleId)}">${e(item.title)}</h2>
     <p class="detail-meta">${e([item.revisionLabel, '水海基金會'].filter(Boolean).join(' · '))}</p><div class="detail-body">
     <div class="detail-period">${periodLabel(item)}${officialPeriod(item) ? `<a href="${announcement115}" target="_blank" rel="noopener">水利系公告</a>` : ''}</div>
-    ${item.summary ? `<p>${e(item.summary)}</p>` : ''}${item.eligibility.length ? `<h3>申請資格</h3>${bullets(item.eligibility)}` : ''}
+    ${item.summary ? `<p>${e(item.summary)}</p>` : ''}${requirements(item)}
     ${item.awards.length ? `<h3>獎學金金額與名額</h3><div class="table-scroll"><table><thead><tr><th>申請對象</th><th>獎勵金額</th><th>名額</th></tr></thead>
     <tbody>${item.awards.map(award => `<tr><td>${e(award.group)}</td><td>${e(award.amount)}</td><td>${e(award.places)}</td></tr>`).join('')}</tbody></table></div>` : ''}
-    ${item.notes.length ? bullets(item.notes) : ''}${item.documents.length ? `<h3>應繳文件</h3>${bullets(item.documents)}` : ''}
+    ${item.notes.length ? bullets(item.notes) : ''}
     ${forms ? `<h3>下載申請表</h3>${forms}` : ''}
     ${item.applicationInstructions ? '<h3>繳交方式</h3>' + paragraphs(item.applicationInstructions)
       : '<p>請依公告方式送件，或<a href="contact.html">聯絡基金會</a>確認。</p>'}
@@ -163,6 +218,7 @@ export function renderContent(template, entries, params = new URLSearchParams())
     overview: () => overview(scholarships),
     period: () => periodOverview(scholarships),
     steps: () => steps(scholarships),
+    eligibility: () => eligibilityList(scholarships),
     forms: () => `<section id="forms" class="panel"><h2 class="panel-heading">獎學金申請表</h2>
       ${formLinks(scholarships) || '<p class="panel-body">請依各項獎學金的公告取得申請表。</p>'}</section>`,
     rows: () => scholarshipRows(scholarships),
@@ -170,7 +226,7 @@ export function renderContent(template, entries, params = new URLSearchParams())
     downloads: () => attachmentLinks(scholarships.flatMap(item => item.attachments)),
     latest: () => announcements.length ? `<section class="panel"><h2 class="panel-heading">最新公告</h2>${announcementOverview(announcements.slice(0, 5))}<div class="panel-actions"><a href="announcements.html">查看全部公告</a></div></section>` : '',
     announcements: () => announcementsPage(announcements, params),
-    schedule: () => scholarships.map(item => `<tr><th scope="row"><a href="#${encodeURIComponent(item.slug)}">${e(item.title)}</a></th><td>${periodLabel(item)}${item.applicationInstructions ? paragraphs(item.applicationInstructions) : ''}</td></tr>`).join(''),
+    schedule: () => schedule(scholarships),
   };
   return template.replace(/<!-- content:(\w+) -->[\s\S]*?<!-- \/content -->/g, (_, key) => parts[key]?.() ?? '');
 }

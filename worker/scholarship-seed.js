@@ -57,6 +57,7 @@ export const scholarships = [
     file: '郭秀吉技師獎學金頒發辦法.pdf',
     revision: '2023-05-26', revisionLabel: '民國 112 年 5 月 26 日制定',
     levels: ['bachelor'], amount: '10,000 元',
+    overviewNote: '另協助安排計畫實習機會。',
     summary: '大學部一年級除外，每名 10,000 元、共 5 名，另協助安排計畫實習機會。',
     eligibility: [
       '成功大學水利及海洋工程學系大學部學生，一年級除外。',
@@ -90,6 +91,7 @@ export const scholarships = [
     file: '惠民實業獎學金頒發辦法.pdf',
     revision: '2009-07-23', revisionLabel: '民國 98 年 7 月 23 日制定',
     levels: ['master'], amount: '30,000 元',
+    overviewNote: '低收入家庭學生優先考量。',
     summary: '成功大學水利所碩士班二年級，每名 30,000 元、共 2 名，低收入家庭學生優先考量。',
     eligibility: [
       '成功大學水利所碩士班二年級學生。',

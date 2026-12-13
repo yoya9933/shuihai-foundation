@@ -30,14 +30,15 @@ function publishedFields({ data, ...row }) {
     item.applicationStart = '2026-10-05';
     item.applicationEnd = '2026-10-16';
     item.applicationUrl = 'https://web.hyd.ncku.edu.tw/?page_id=15009';
-    item.applicationInstructions = '請填妥申請表，連同應繳文件以紙本投入成功大學水利系辦公室的基金會獎學金信箱。逾期不受理。';
+    item.applicationInstructions = '請將填妥的申請表與應繳文件以紙本投入成大水利系辦公室的「基金會獎學金信箱」。系辦位於成功校區，近小東路側門。逾期不受理。';
     for (const award of item.awards) {
       award.group = award.group.startsWith('大學部')
         ? '成功大學水利及海洋工程學系' + award.group : '成功大學' + award.group;
     }
   }
-  // Seed summaries repeat the award rows. Retain them in the editor and details.
-  item.overviewNote = item.summary === original?.summary ? '' : item.summary;
+  // Existing installations have no card note. Preserve the previous custom summary
+  // until an editor explicitly changes or clears the card note.
+  item.overviewNote ??= item.summary === original?.summary ? original?.overviewNote || '' : item.summary;
   return item;
 }
 
@@ -120,6 +121,8 @@ async function validateContent(db, body, id) {
     for (const field of ['subtitle', 'summary', 'revisionLabel', 'review', 'ceremony', 'applicationInstructions']) {
       data[field] = text(body[field], '獎學金說明', 3000);
     }
+    if (body.overviewNote !== undefined) data.overviewNote = text(body.overviewNote, '首頁備註', 3000);
+    else if (prior?.overviewNote !== undefined) data.overviewNote = prior.overviewNote;
     data.revision = date(body.revision, '辦法版本');
     data.applicationStart = date(body.applicationStart, '申請開始');
     data.applicationEnd = date(body.applicationEnd, '申請截止');
