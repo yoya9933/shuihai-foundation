@@ -1,4 +1,4 @@
-import { scholarshipRows, scholarshipDetails } from './content-view.js?v=4d6b53af7edc';
+import { scholarshipRows, scholarshipDetails } from './content-view.js?v=a1eb288f26e7';
 
 export function mountScholarships(signal) {
   const list = document.querySelector('#notice-list');

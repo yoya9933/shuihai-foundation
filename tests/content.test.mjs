@@ -78,6 +78,9 @@ test('content management persists scholarships, announcements and original attac
     assert.match(home, /申請方式.*scholarships\.html#eligibility.*成功校區/s);
     if (applicationStatus(seed[0]) === '已截止') assert.match(home, /供下次申請參考/);
     const scholarshipPage = await (await publicRequest('/scholarships.html')).text();
+    const contact = await (await publicRequest('/contact.html')).text();
+    assert.match(contact, /紙本送件.*水利系辦公室.*基金會獎學金信箱/);
+    assert.match(contact, /洽詢處.*4647 室/);
     assert.ok(scholarshipPage.includes('id="eligibility"'));
     assert.match(scholarshipPage, /洽詢處.*4647 室/);
     assert.match(scholarshipPage, /2026-11-07/);
@@ -153,6 +156,9 @@ test('content management persists scholarships, announcements and original attac
     assert.ok(changedHome.includes('更新後首頁摘要'));
     assert.equal(changedHome.match(/class="award-period"/g).length, 6);
     assert.doesNotMatch(changedHome, /獲獎名單/);
+    const changedContact = await (await publicRequest('/contact.html')).text();
+    assert.doesNotMatch(changedContact, /基金會獎學金信箱|4647 室/);
+    assert.ok(changedContact.includes('scholarships.html#schedule'));
     const html = await (await publicRequest('/scholarships.html')).text();
     for (const text of ['更新後獎學金', '25,000', '8 名', '2026-10-31']) assert.ok(html.includes(text), text);
     const downloads = await (await publicRequest('/downloads.html')).text();

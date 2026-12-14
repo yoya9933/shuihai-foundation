@@ -7,6 +7,9 @@ const bullets = values => `<ul>${values.map(value => `<li>${e(value)}</li>`).joi
 const departmentForms = 'https://web.hyd.ncku.edu.tw/?page_id=15009';
 const announcement115 = 'https://web.hyd.ncku.edu.tw/?p=18563';
 const noticePdf115 = 'https://web.hyd.ncku.edu.tw/wp-content/uploads/2026/10/115學年度水利_基金會獎學金公告.pdf';
+const mailbox115 = '成大水利系辦公室的「基金會獎學金信箱」';
+const office115 = '水利系館 3 樓 4647 室';
+export const instructions115 = `請將填妥的申請表與應繳文件以紙本投入${mailbox115}。系辦位於成功校區，近小東路側門。逾期不受理。\n獎學金洽詢處位於${office115}。`;
 const formFiles = {
   bachelor: ['大學部', '2023/09/成大水利海洋研究發展文教基金會獎學金申請表格學士班用'],
   dayu: ['大禹獎學金（碩士班）', '2022/10/基金會獎學金表格-大禹獎學金-碩士班專用-111'],
@@ -21,6 +24,39 @@ const forms115 = {
 
 function officialPeriod(item) {
   return Object.hasOwn(forms115, item.id) && item.applicationStart === '2026-10-05' && item.applicationEnd === '2026-10-16';
+}
+
+// Never substitute the original locations for an editor's own instructions.
+function usesOffice115(item) {
+  return officialPeriod(item) && item.applicationInstructions === instructions115;
+}
+
+function submissionLocations() {
+  return `<dl class="contact-details submission-locations">
+    <div><dt>紙本送件</dt><dd>請將申請表及應繳文件投入${mailbox115}。逾期不受理。</dd></div>
+    <div><dt>洽詢處</dt><dd>${office115}</dd></div>
+  </dl>`;
+}
+
+function sharedSubmission(items) {
+  return sharedPeriod(items) && items.every(item => item.applicationInstructions === items[0].applicationInstructions);
+}
+
+function contactSubmission(items) {
+  const first = items[0];
+  if (!first?.applicationInstructions || !sharedSubmission(items)) return '';
+  const original = items.every(usesOffice115);
+  return `<section class="panel" aria-labelledby="submission-title">
+    <h2 class="panel-heading" id="submission-title">${original ? '115 年度獎學金' : '獎學金送件方式'} ${statusBadge(first)}</h2>
+    ${original ? submissionLocations() : `<div class="panel-body announcement-body">${paragraphs(first.applicationInstructions)}</div>`}
+    ${first.applicationStart && first.applicationEnd ? `<div class="submission-source">申請期間 ${dateRange(first)}
+      ${original ? `<a href="${announcement115}" target="_blank" rel="noopener">水利系申請公告</a>` : ''}</div>` : ''}
+  </section>`;
+}
+
+function delivery(item) {
+  if (!usesOffice115(item)) return paragraphs(item.applicationInstructions);
+  return `${submissionLocations()}<p>系辦位於成功校區，近小東路側門。<a href="contact.html#contact">承辦人電話與交通方式</a></p>`;
 }
 
 function formLinks(items, showCoverage = false) {
@@ -116,15 +152,15 @@ function periodOverview(items) {
 function steps(items) {
   if (!items.length) return '';
   const closed = items.every(item => applicationStatus(item) === '已截止');
-  const paper = items.every(item => officialPeriod(item) && item.applicationInstructions.includes('基金會獎學金信箱'));
+  const paper = items.every(usesOffice115);
   return `<section class="home-application" aria-labelledby="steps-heading">
     <div><h3 id="steps-heading">申請方式</h3>${closed ? '<p>供下次申請參考</p>' : ''}</div>
     <ol class="home-steps">
       <li><a href="scholarships.html#eligibility">查看申請資格</a></li>
       <li><a href="downloads.html#forms">下載申請表</a></li>
-      <li>${paper ? '紙本送件' : '<a href="scholarships.html#schedule">確認繳交方式</a>'}</li>
+      <li><a href="scholarships.html#schedule">${paper ? '紙本送件' : '確認繳交方式'}</a></li>
     </ol>
-    ${paper ? '<p>請將申請表及應繳文件投入成大水利系辦公室的「基金會獎學金信箱」。<a href="https://web.hyd.ncku.edu.tw/?page_id=2328" target="_blank" rel="noopener">系辦位置（成功校區，近小東路側門）</a></p>' : ''}
+    ${paper ? `<p>請將申請表及應繳文件投入${mailbox115}。<a href="contact.html#contact">系辦位置與聯絡方式（成功校區）</a></p>` : ''}
   </section>`;
 }
 
@@ -144,9 +180,9 @@ function eligibilityList(items) {
 function schedule(items) {
   if (!items.length) return '<p>目前沒有獎學金項目。</p>';
   const first = items[0];
-  if (sharedPeriod(items) && items.every(item => item.applicationInstructions === first.applicationInstructions)) {
+  if (sharedSubmission(items)) {
     return `${first.applicationStart && first.applicationEnd ? `<p>申請期間　${dateRange(first)}</p>` : ''}
-      ${paragraphs(first.applicationInstructions)}
+      ${delivery(first)}
       ${items.every(officialPeriod) ? `<p>115 年度頒獎時間為 ${date('2026-11-07')} 上午。<a href="${announcement115}" target="_blank" rel="noopener">水利系公告</a></p>` : ''}`;
   }
   return `<div class="table-scroll" role="region" aria-label="獎學金辦理時程" tabindex="0">
@@ -182,7 +218,7 @@ export function scholarshipDetails(item, titleId = 'dialog-title') {
     <tbody>${item.awards.map(award => `<tr><td>${e(award.group)}</td><td>${e(award.amount)}</td><td>${e(award.places)}</td></tr>`).join('')}</tbody></table></div>` : ''}
     ${item.notes.length ? bullets(item.notes) : ''}
     ${forms ? `<h3>下載申請表</h3>${forms}` : ''}
-    ${item.applicationInstructions ? '<h3>繳交方式</h3>' + paragraphs(item.applicationInstructions)
+    ${item.applicationInstructions ? '<h3>繳交方式</h3>' + delivery(item)
       : '<p>請依公告方式送件，或<a href="contact.html">聯絡基金會</a>確認。</p>'}
     <p class="submission-note">本站不收取申請資料。</p>
     ${item.review || item.ceremony ? `<h3>審查與頒獎</h3>${item.review ? paragraphs(item.review) : ''}${item.ceremony ? paragraphs(item.ceremony) : ''}` : ''}
@@ -224,6 +260,7 @@ export function renderContent(template, entries, params = new URLSearchParams())
     overview: () => overview(scholarships),
     period: () => periodOverview(scholarships),
     steps: () => steps(scholarships),
+    submission: () => contactSubmission(scholarships),
     eligibility: () => eligibilityList(scholarships),
     forms: () => `<section id="forms" class="panel"><h2 class="panel-heading">獎學金申請表</h2>
       ${scholarships.length && scholarships.every(officialPeriod) ? `<p class="forms-notice">115 年度申請期間　${dateRange(scholarships[0])}<a href="${noticePdf115}" target="_blank" rel="noopener">查看水利系申請公告（PDF）</a></p>` : ''}

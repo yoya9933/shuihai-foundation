@@ -46,8 +46,14 @@ export function publicPage(template, page) {
     </header>`;
   const contact = `<dl class="contact-details">
     <div><dt>聯絡人</dt><dd>${contactName}</dd></div>
-    <div><dt>聯絡電話</dt><dd>${phone}</dd></div>
-    <div><dt>聯絡地址</dt><dd><address>${address}</address></dd></div>
+    <div><dt>聯絡電話</dt><dd class="contact-options">
+      <div>${phone}<small>若未自動轉接，請依語音提示輸入分機。</small></div>
+      <a class="button button-secondary" href="tel:+88662757575">只撥總機</a>
+    </dd></div>
+    <div><dt>聯絡地址</dt><dd class="contact-options">
+      <address>${address}<small>成功校區，近小東路側門</small></address>
+      <a class="button button-secondary" href="https://web.hyd.ncku.edu.tw/?page_id=2328" target="_blank" rel="noopener">交通方式</a>
+    </dd></div>
   </dl>`;
   const footer = `<footer class="site-footer">
       <div class="container footer-main">
