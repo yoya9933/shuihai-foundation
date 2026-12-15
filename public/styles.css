@@ -280,12 +280,12 @@ address { font-style: normal; }
 .plain-downloads { padding-left: 38px; padding-right: 20px; }
 .plain-downloads li { margin-block: 8px; }
 .site-footer { background: var(--navy); color: #e1e6ef; border-top: 2px solid var(--gold); font-size: 15px; }
+body[data-page="contact"] .site-footer { display: none; }
 .footer-main { display: flex; align-items: center; justify-content: space-between; gap: 8px 22px; flex-wrap: wrap; padding-block: 28px; }
 .footer-main a { color: white; }
 .footer-main a span, .contact-details a span { display: inline-block; }
 @media (max-width: 900px) {
   .footer-main { flex-direction: column; align-items: start; }
-  .footer-main > span:first-child { order: 1; color: #c4cede; font-size: 14px; }
 }
 dialog { width: min(800px, calc(100% - 32px)); max-height: 90dvh; padding: 0; border: 1px solid var(--line); border-top: 3px solid var(--gold); color: var(--ink); background: white; box-shadow: 0 20px 70px #0d1e3840; }
 dialog::backdrop { background: #0d1e38a3; }

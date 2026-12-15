@@ -55,12 +55,10 @@ export function publicPage(template, page) {
       <a class="button button-secondary" href="https://web.hyd.ncku.edu.tw/?page_id=2328" target="_blank" rel="noopener">交通方式</a>
     </dd></div>
   </dl>`;
+  const footerContent = page === 'contact' ? '' : `<address>${address}</address>
+        <span>聯絡人　${contactName}</span><span>${phone}</span>`;
   const footer = `<footer class="site-footer">
-      <div class="container footer-main">
-        <span>© ${new Date().getUTCFullYear()} 水海基金會</span>
-        ${page === 'contact' ? '' : `<address>${address}</address>
-        <span>聯絡人　${contactName}</span><span>${phone}</span>`}
-      </div>
+      <div class="container footer-main">${footerContent}</div>
     </footer>`;
   return template.replace('<!-- site:header -->', header)
     .replace('<!-- site:footer -->', footer)

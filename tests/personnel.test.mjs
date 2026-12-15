@@ -116,7 +116,7 @@ test('administration and public pages use persisted, protected personnel records
       const html = await (await request(`/${page}.html`)).text();
       assert.equal(html.split('新聯絡人').length, 2, `${page} has one updated contact`);
       assert.equal(html.split('tel:+88662757575,63250,30').length, 2);
-      assert.doesNotMatch(html, /網站管理|admin\.html|<!-- site:/);
+      assert.doesNotMatch(html, /網站管理|admin\.html|<!-- site:|©\s*\d{4}\s*水海基金會/);
       const nav = html.split('id="primary-links">')[1].split('</div>')[0];
       assert.deepEqual([...nav.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
         ['index.html', 'about.html', 'scholarships.html', 'announcements.html', 'downloads.html', 'contact.html']);
