@@ -27,11 +27,7 @@ export function publicPage(template, page) {
     <header class="site-header">
       <div class="container brand-row">
         <a href="index.html" class="brand" aria-label="${foundation}（簡稱水海基金會）首頁">
-          <svg class="brand-mark" width="56" height="56" viewBox="0 0 52 52" aria-hidden="true">
-            <rect width="52" height="52" fill="#13294B"/>
-            <circle cx="26" cy="26" r="16" fill="none" stroke="#A8834A" stroke-width="2"/>
-            <path d="M14 29c4-4 8 4 12 0s8 4 12 0" fill="none" stroke="#fff" stroke-width="2.4"/>
-          </svg>
+          <img class="brand-mark" src="assets/foundation-logo.jpg" width="56" height="56" alt="">
           <span class="brand-name">${foundation.replace('研究發展', '<span>研究發展</span>')}<small>（簡稱水海基金會）</small></span>
         </a>
       </div>
@@ -60,7 +56,8 @@ export function publicPage(template, page) {
   const footer = `<footer class="site-footer">
       <div class="container footer-main">${footerContent}</div>
     </footer>`;
-  return template.replace('<!-- site:header -->', header)
+  return template.replace('</head>', '<link rel="icon" type="image/jpeg" href="assets/foundation-logo.jpg">\n</head>')
+    .replace('<!-- site:header -->', header)
     .replace('<!-- site:footer -->', footer)
     .replace('<!-- site:contact -->', contact)
     .replace('<!-- site:about -->', `<nav class="about-nav" aria-label="關於基金會">${links(aboutPages, page, page)}</nav>`);
