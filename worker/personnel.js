@@ -10,11 +10,13 @@ const initialPersonnel = [
   ['chair', '周乃昉', 'leadership', '董事長', 10],
   ['vice-chair', '郭秀吉', 'leadership', '副董事長', 20],
   ['executive', '呂珍謀', 'leadership', '執行長', 30],
-  ['promotion-1', '陳憲宗', 'promotion', '組員', 10],
-  ['promotion-2', '陳佳琳', 'promotion', '組員', 20],
-  ['administration-1', '盧貞君', 'administration', '組員', 10],
+  ['promotion-1', '陳憲宗', 'promotion', '組長', 10],
+  ['promotion-2', '陳佳琳', 'promotion', '組長', 20],
+  ['administration-1', '盧貞君', 'administration', '組長', 10],
+  ['research-senior-1', '周乃昉', 'research', '資深研究員', 1],
+  ['research-senior-2', '呂珍謀', 'research', '資深研究員', 2],
   ['research-1', '郭晉安博士', 'research', '研究員', 10],
-  ['research-2', '吳嘉文', 'research', '副研究員', 20],
+  ['research-2', '吳嘉文', 'research', '研究員', 20],
   ['research-3', '李亮承', 'research', '副研究員', 30],
   ['research-4', '張起維', 'research', '助理研究員', 40],
   ['research-5', '呂蕙安', 'research', '助理研究員', 50],
@@ -29,6 +31,42 @@ const initialPersonnel = [
 
 export async function seedPersonnel(db) {
   const seeded = await db.prepare("SELECT value FROM site_state WHERE key = 'personnel_seeded'").first();
+  if (seeded?.value === '1') {
+    // Apply the roster revision once, even if several pages load concurrently.
+    const pending = "EXISTS (SELECT 1 FROM site_state WHERE key = 'personnel_seeded' AND value = '1')";
+    const now = new Date().toISOString();
+    const changes = [];
+    for (const [id, name, department, role, order] of initialPersonnel) {
+      if (role === '資深研究員') {
+        changes.push(db.prepare(`
+          INSERT OR IGNORE INTO personnel (id, name, department, role, sort_order, updated_at)
+          SELECT ?, ?, ?, ?, ?, ? WHERE ${pending}
+          AND NOT EXISTS (SELECT 1 FROM personnel WHERE department = ? AND name = ? AND role = ?)
+        `).bind(id, name, department, role, order, now, department, name, role));
+      }
+      const previousRole = { 'research-2': '副研究員', 'promotion-1': '組員', 'promotion-2': '組員' }[id];
+      if (previousRole) {
+        changes.push(db.prepare(`
+          UPDATE personnel SET role = ?, updated_at = ?, version = version + 1
+          WHERE id = ? AND name = ? AND department = ? AND role = ? AND ${pending}
+        `).bind(role, now, id, name, department, previousRole));
+      }
+    }
+    changes.push(db.prepare("UPDATE site_state SET value = '2' WHERE key = 'personnel_seeded' AND value = '1'"));
+    await db.batch(changes);
+  }
+  if (seeded?.value === '1' || seeded?.value === '2') {
+    // Promote only the original administrative appointment, once per database.
+    await db.batch([
+      db.prepare(`
+        UPDATE personnel SET role = '組長', updated_at = ?, version = version + 1
+        WHERE id = 'administration-1' AND department = 'administration'
+          AND name = '盧貞君' AND role = '組員'
+          AND EXISTS (SELECT 1 FROM site_state WHERE key = 'personnel_seeded' AND value = '2')
+      `).bind(new Date().toISOString()),
+      db.prepare("UPDATE site_state SET value = '3' WHERE key = 'personnel_seeded' AND value = '2'"),
+    ]);
+  }
   if (seeded) return;
   const statements = initialPersonnel.map(person => db.prepare(`
     INSERT INTO personnel (id, name, department, role, sort_order, updated_at)
@@ -37,7 +75,7 @@ export async function seedPersonnel(db) {
     ON CONFLICT(id) DO NOTHING
   `).bind(...person, new Date().toISOString()));
   statements.push(db.prepare("INSERT OR IGNORE INTO site_state (key, value) VALUES ('contact_name', '盧貞君')"));
-  statements.push(db.prepare("INSERT OR IGNORE INTO site_state (key, value) VALUES ('personnel_seeded', '1')"));
+  statements.push(db.prepare("INSERT OR IGNORE INTO site_state (key, value) VALUES ('personnel_seeded', '3')"));
   // The batch is atomic, so concurrent first requests cannot partially initialize the list.
   await db.batch(statements);
 }

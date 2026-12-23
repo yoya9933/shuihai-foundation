@@ -4,9 +4,9 @@ const byId = id => document.getElementById(id);
 const departments = { leadership: '董事會與執行長', promotion: '宣導組', administration: '行政組', research: '研發組', lecturers: '宣導講師' };
 const roleSuggestions = {
   leadership: ['董事長', '副董事長', '執行長', '董事', '監察人'],
-  promotion: ['組員', '組長'],
-  administration: ['組員', '組長'],
-  research: ['研究員', '副研究員', '助理研究員', '研究助理員', '專任助理'],
+  promotion: ['組長', '組員'],
+  administration: ['組長', '組員'],
+  research: ['資深研究員', '研究員', '副研究員', '助理研究員', '研究助理員', '專任助理'],
   lecturers: ['北區', '中區', '南區', '東區'],
 };
 let people = [];

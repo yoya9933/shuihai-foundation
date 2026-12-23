@@ -43,7 +43,23 @@ test('administration and public pages use persisted, protected personnel records
     assert.equal((await request('/api/admin/people', 'POST', {})).status, 401);
     const directory = await (await request('/personnel.html')).text();
     assert.doesNotMatch(directory, /<table|基金會職稱與人員名單|郭晉安博士|researchers\.html|lecturers\.html/);
-    assert.match(directory, /<dt>研究員<\/dt><dd>郭晉安<\/dd>/);
+    assert.match(directory, /<dt>研究員<\/dt><dd>郭晉安、吳嘉文<\/dd>/);
+    assert.ok(directory.includes('<dt>資深研究員</dt><dd>周乃昉、呂珍謀</dd></div><div><dt>研究員</dt>'));
+    assert.ok(directory.includes('<dt>副研究員</dt><dd>李亮承</dd>'));
+    const adminRow = '<dt>組長</dt><dd>盧貞君</dd>';
+    assert.ok(directory.includes(adminRow));
+    // Simulate upgrading the existing directory, then check repeat visits.
+    await db.prepare("UPDATE personnel SET role = '組員' WHERE id = 'administration-1'").run();
+    await db.prepare("UPDATE site_state SET value = '2' WHERE key = 'personnel_seeded'").run();
+    const upgraded = await (await request('/personnel.html')).text();
+    assert.ok(upgraded.includes(adminRow));
+    assert.ok(!upgraded.includes('<dt>組員</dt><dd>盧貞君</dd>'));
+    const organization = await (await request('/organization.html')).text();
+    assert.ok(organization.includes('組長、宣導講師'));
+    assert.ok(organization.includes('<h3>行政組</h3><p>組長</p>'));
+    assert.equal(await db.prepare("SELECT value FROM site_state WHERE key = 'personnel_seeded'").first('value'), '3');
+    assert.equal(await db.prepare("SELECT version FROM personnel WHERE id = 'administration-1'").first('version'), 2);
+    assert.ok(organization.includes('資深研究員、研究員、副研究員'));
     const sectionHtml = (html, section) => html.split('id="' + section + '"')[1].split('</section>')[0];
     for (const [oldPage, section] of [['researchers', 'research'], ['lecturers', 'promotion']]) {
       assert.ok(sectionHtml(directory, section).includes('personnel-list'));
@@ -53,7 +69,7 @@ test('administration and public pages use persisted, protected personnel records
         assert.equal(redirect.headers.get('Location'), origin + '/personnel.html#' + section);
       }
     }
-    assert.match(directory, /<dt>組員<\/dt><dd>陳憲宗、陳佳琳<\/dd>/);
+    assert.match(directory, /<dt>組長<\/dt><dd>陳憲宗、陳佳琳<\/dd>/);
     assert.match(directory, /<dt>北區講師<\/dt><dd>郭秀吉（兼）<\/dd>/);
     assert.match(directory, /最後更新.*<time datetime="/);
     response = await request('/api/auth/status');
@@ -71,8 +87,8 @@ test('administration and public pages use persisted, protected personnel records
     response = await request('/api/auth/setup', 'POST', { ...loginBody, setupCode: 'local-test-setup-code' });
     assert.equal(response.status, 409);
     const initial = await (await request('/api/admin/people')).json();
-    assert.equal(initial.people.length, 18);
-    assert.equal(initial.people.filter(person => person.department === 'research').length, 9);
+    assert.equal(initial.people.length, 20);
+    assert.equal(initial.people.filter(person => person.department === 'research').length, 11);
 
     const body = { id: crypto.randomUUID(), name: '<script>測試人員</script>', department: 'research', role: '副研究員', sort_order: 5, active: true };
     response = await request('/api/admin/people', 'POST', body, { Origin: 'https://attacker.test' });
@@ -84,7 +100,7 @@ test('administration and public pages use persisted, protected personnel records
     response = await request('/api/admin/people', 'POST', body);
     assert.equal(response.status, 201);
     let data = await (await request('/api/admin/people')).json();
-    assert.equal(data.people.length, 19, 'retries must not duplicate people');
+    assert.equal(data.people.length, 21, 'retries must not duplicate people');
     let person = data.people.find(item => item.id === body.id);
     for (const path of ['/personnel.html', '/personnel']) {
       response = await request(path);
@@ -132,11 +148,11 @@ test('administration and public pages use persisted, protected personnel records
 
     const beforeOrder = (await (await request('/api/admin/people')).json()).people.filter(item => item.department === 'research');
     const reordered = [...beforeOrder];
-    [reordered[1], reordered[2]] = [reordered[2], reordered[1]];
+    [reordered[0], reordered[1]] = [reordered[1], reordered[0]];
     const orderBody = { department: 'research', people: reordered.map(item => ({ id: item.id, version: item.version })) };
     response = await request('/api/admin/people/order', 'POST', orderBody);
     assert.equal(response.status, 200, await response.clone().text());
-    assert.ok((await (await request('/personnel.html')).text()).includes('李亮承、吳嘉文'));
+    assert.ok((await (await request('/personnel.html')).text()).includes('呂珍謀、周乃昉'));
     response = await request('/api/admin/people/order', 'POST', orderBody);
     assert.equal(response.status, 409, 'a stale ordering must not partially change the list');
     const afterOrder = (await (await request('/api/admin/people')).json()).people.filter(item => item.department === 'research');
