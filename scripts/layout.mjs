@@ -6,7 +6,7 @@ const pages = [
 ];
 const aboutPages = [
   ['about', '基金會簡介'], ['organization', '組織架構'], ['personnel', '人員名單'],
-  ['charter', '組織章程'],
+  ['charter', '捐助章程'],
 ];
 
 function links(items, page, section) {

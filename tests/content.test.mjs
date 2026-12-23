@@ -191,7 +191,7 @@ test('content management persists scholarships, announcements and original attac
     const partialDraft = { ...newScholarship, id: crypto.randomUUID(), status: 'draft', awards: [{ group: '大學部', amount: '', places: '' }] };
     assert.equal((await request('/api/admin/content', 'POST', partialDraft)).status, 201);
     assert.equal((await request(`/api/admin/content/${partialDraft.id}`, 'PUT', { ...partialDraft, status: 'published', version: 1 })).status, 400);
-    assert.ok((await (await publicRequest('/charter.html')).text()).includes('組織章程'));
+    assert.ok((await (await publicRequest('/charter.html')).text()).includes('捐助章程'));
     assert.ok(!(await (await publicRequest('/charter.html')).text()).includes(' download'));
   } finally { await mf.dispose(); }
 });
